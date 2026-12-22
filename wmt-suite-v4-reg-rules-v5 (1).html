@@ -1,0 +1,2277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WMT Suite v4 — Converter, 1v1 Calculator &amp; Meta Analyzer</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --bad: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 1.25rem;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 0.5rem 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    button, select, input[type="number"], input[type="text"] {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.45rem 0.65rem;
+      font-size: 0.88rem;
+    }
+    button { background: #0284c7; border-color: #0284c7; font-weight: 600; cursor: pointer; }
+    button.ghost { background: var(--card); border-color: var(--border); }
+    button.danger { background: #991b1b; border-color: #b91c1c; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 1rem; }
+    .party-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 0.85rem; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    .panel h2, .panel h3 { margin: 0 0 0.65rem; font-size: 1.02rem; color: var(--accent); }
+    .row { display: grid; grid-template-columns: 95px 1fr; gap: 0.45rem; align-items: center; margin-bottom: 0.5rem; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.45rem; }
+    .row-3 label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.78rem; color: var(--muted); }
+    .moves-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.35rem; margin-top: 0.4rem; }
+    .checks { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 0.55rem; font-size: 0.86rem; }
+    .meta { font-size: 0.82rem; color: var(--muted); }
+    .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; margin-bottom: 0.9rem; }
+    .kpi-card { background: var(--card); border-radius: 10px; padding: 0.75rem 0.9rem; }
+    .kpi-card span { display: block; font-size: 0.78rem; color: var(--muted); }
+    .kpi-card strong { font-size: 1.3rem; color: var(--ok); }
+    .kpi-card strong.warn { color: var(--warn); }
+    .kpi-card strong.bad { color: var(--bad); }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.82rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 0.42rem 0.5rem; text-align: left; }
+    th { color: var(--muted); }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover { background: rgba(56, 189, 248, 0.08); }
+    .progress { width: 100%; height: 8px; background: var(--card); border-radius: 999px; overflow: hidden; margin: 0.5rem 0; }
+    .progress > div { height: 100%; width: 0%; background: var(--accent); transition: width 0.12s ease; }
+    .dropzone {
+      border: 2px dashed #475569;
+      border-radius: 12px;
+      padding: 1.3rem;
+      text-align: center;
+      margin-bottom: 0.85rem;
+      background: var(--card);
+      cursor: pointer;
+    }
+    .dropzone.dragover { border-color: var(--accent); background: #0c4a6e; }
+    textarea {
+      width: 100%;
+      min-height: 170px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #020617;
+      color: #f8fafc;
+      padding: 0.75rem;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+    pre {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      overflow: auto;
+      max-height: 300px;
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>WMT Suite v4 — Converter, 1v1 Calculator &amp; Meta Analyzer</h1>
+        <div id="datasetStatus" class="meta">IndexedDB (wmtDB) 初期化中...</div>
+      </div>
+      <div class="toolbar">
+        <label class="ghost" style="padding:0.45rem 0.7rem;border-radius:8px;border:1px solid var(--border);cursor:pointer;">
+          JSONを読込
+          <input id="jsonInput" type="file" accept=".json" hidden />
+        </label>
+        <select id="regFilter"><option value="">全レギュレーション</option></select>
+        <select id="weather">
+          <option value="">天候:なし</option>
+          <option value="sun">にほんばれ</option>
+          <option value="rain">あめ</option>
+          <option value="sand">すなあらし</option>
+          <option value="snow">ゆき</option>
+        </select>
+        <select id="terrain">
+          <option value="">フィールド:なし</option>
+          <option value="electric">エレキ</option>
+          <option value="grassy">グラス</option>
+          <option value="psychic">サイコ</option>
+          <option value="misty">ミスト</option>
+        </select>
+        <input id="level" type="number" min="1" max="100" value="50" style="width:74px;" title="レベル" />
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="calc" type="button">1v1 ダメージ計算</button>
+      <button class="tab-btn" data-tab="party" type="button">パーティ登録 (6枠)</button>
+      <button class="tab-btn" data-tab="meta" type="button">全体勝率・弱点・負け越し解析</button>
+      <button class="tab-btn" data-tab="convert" type="button">データ変換・JSON出力</button>
+    </div>
+
+    <!-- TAB 1: 1v1 -->
+    <div id="tab-calc" class="tab-pane active">
+      <div class="grid-2">
+        <section class="panel">
+          <h2>攻撃側</h2>
+          <div class="row"><label for="atkPoke">ポケモン</label><select id="atkPoke"></select></div>
+          <div class="row"><label for="atkMove">技</label><select id="atkMove"></select></div>
+          <div class="row"><label for="atkAbil">特性</label><select id="atkAbil"></select></div>
+          <div class="row-3">
+            <label>攻撃/特攻<input id="atkStat" type="number" value="150" /></label>
+            <label>ランク<input id="atkStage" type="number" min="-6" max="6" value="0" /></label>
+            <label>威力上書<input id="atkPower" type="number" min="0" max="999" /></label>
+          </div>
+          <div class="checks">
+            <label><input id="atkCrit" type="checkbox" /> 急所</label>
+            <label><input id="atkBurn" type="checkbox" /> やけど</label>
+            <label><input id="atkContact" type="checkbox" /> 接触</label>
+            <label><input id="atkSecondary" type="checkbox" /> 追加効果</label>
+            <label><input id="atkSlicing" type="checkbox" /> 切る技</label>
+          </div>
+          <div id="atkMeta" class="meta"></div>
+        </section>
+
+        <section class="panel">
+          <h2>防御側</h2>
+          <div class="row"><label for="defPoke">ポケモン</label><select id="defPoke"></select></div>
+          <div class="row"><label for="defAbil">特性</label><select id="defAbil"></select></div>
+          <div class="row"><label for="defHp">最大HP</label><input id="defHp" type="number" value="175" /></div>
+          <div class="row-3">
+            <label>防御/特防<input id="defStat" type="number" value="120" /></label>
+            <label>ランク<input id="defStage" type="number" min="-6" max="6" value="0" /></label>
+            <label>攻防入替<button id="swapBtn" type="button" class="ghost">入替</button></label>
+          </div>
+          <div class="checks"><label><input id="defFullHp" type="checkbox" checked /> HP満タン</label></div>
+          <div id="defMeta" class="meta"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="kpi">
+          <div class="kpi-card"><span>ダメージ幅</span><strong id="dmgRange">-</strong></div>
+          <div class="kpi-card"><span>割合 (対HP)</span><strong id="dmgPct">-</strong></div>
+          <div class="kpi-card"><span>確定数</span><strong id="koInfo">-</strong></div>
+          <div class="kpi-card"><span>相性倍率 (特性込)</span><strong id="multInfo">-</strong></div>
+        </div>
+        <div id="detailText" class="meta"></div>
+        <div style="overflow-x:auto;margin-top:0.75rem;">
+          <table>
+            <thead><tr><th>技名</th><th>タイプ</th><th>分類</th><th>威力</th><th>命中</th><th>相性</th><th>予想ダメ</th></tr></thead>
+            <tbody id="moveTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: PARTY -->
+    <div id="tab-party" class="tab-pane">
+      <div class="panel">
+        <div class="toolbar">
+          <input id="partyName" type="text" value="マイパーティ" placeholder="パーティ名" />
+          <button id="autoFillMovesBtn" type="button" class="ghost">全枠の技を自動提案</button>
+          <button id="savePartyBtn" type="button">IndexedDBに保存</button>
+          <button id="runMetaFromPartyBtn" type="button">このままメタ解析</button>
+        </div>
+        <div id="partyStatus" class="meta" style="margin-top:0.4rem;"></div>
+      </div>
+      <div id="partyGrid" class="party-grid"></div>
+    </div>
+
+    <!-- TAB 3: META ANALYSIS -->
+    <div id="tab-meta" class="tab-pane">
+      <section class="panel">
+        <h2>総当たり対象条件（レギュレーション・プール絞り込み）</h2>
+        <div class="toolbar" style="margin-bottom:0.5rem;">
+          <button id="regAllBtn" type="button" class="ghost">レギュ全選択</button>
+          <button id="regClearBtn" type="button" class="ghost">レギュ解除</button>
+          <label class="meta">判定:
+            <select id="regMatchMode">
+              <option value="or">いずれかに一致 (OR)</option>
+              <option value="and">すべてに一致 (AND)</option>
+            </select>
+          </label>
+          <label class="meta">タイプ:
+            <select id="metaTypeFilter">
+              <option value="">指定なし</option>
+              <option value="ノ">ノ</option><option value="炎">炎</option><option value="水">水</option>
+              <option value="電">電</option><option value="草">草</option><option value="氷">氷</option>
+              <option value="格">格</option><option value="毒">毒</option><option value="地">地</option>
+              <option value="飛">飛</option><option value="エ">エ</option><option value="虫">虫</option>
+              <option value="岩">岩</option><option value="ゴ">ゴ</option><option value="ド">ド</option>
+              <option value="悪">悪</option><option value="鋼">鋼</option><option value="妖">妖</option>
+            </select>
+          </label>
+          <label class="meta">BST≥ <input id="minBst" type="number" min="0" max="900" step="10" value="0" style="width:74px;" /></label>
+          <label class="meta">BST≤ <input id="maxBst" type="number" min="0" max="900" step="10" value="900" style="width:74px;" /></label>
+          <label class="meta"><input id="excludeZeroStats" type="checkbox" checked /> 欠損除外</label>
+          <label class="meta"><input id="requireStatusMove" type="checkbox" /> 変化技所持のみ</label>
+        </div>
+        <div id="metaRegChecks" class="chips"></div>
+        <div id="comboEstimate" class="meta" style="margin-top:0.45rem;">対象プール: 0体 / 組み合わせ見積もり: -</div>
+      </section>
+
+      <section class="panel">
+        <h2>自パーティ解析条件（対象スロット・技構成・特性/相性条件）</h2>
+        <div class="toolbar" style="margin-bottom:0.45rem;">
+          <button id="partySlotAllBtn" type="button" class="ghost">全6枠選択</button>
+          <button id="partySlotClearBtn" type="button" class="ghost">枠選択解除</button>
+          <label class="meta">自パーティ技構成
+            <select id="partyMoveMode">
+              <option value="registered" selected>登録技を優先(不足分は補完)</option>
+              <option value="registeredOnly">登録技のみ</option>
+              <option value="coverage">代表4技(自動提案)</option>
+              <option value="topPower">高威力4技(自動提案)</option>
+              <option value="allMoves">全有効攻撃技</option>
+              <option value="allWithStatus">全攻撃+変化技</option>
+            </select>
+          </label>
+          <label class="meta">自パーティ特性
+            <select id="partyAbilMode">
+              <option value="registered" selected>登録特性を使用</option>
+              <option value="first">第1特性に固定</option>
+              <option value="none">特性なし(無効化)</option>
+            </select>
+          </label>
+          <label class="meta">自パーティHP前提
+            <select id="partyHpMode">
+              <option value="full" selected>HP満タン(マルチスケイル等有効)</option>
+              <option value="chip">削れ想定(満タン補正なし)</option>
+            </select>
+          </label>
+          <label class="meta">弱点判定しきい値
+            <select id="weakMultThreshold">
+              <option value="2" selected>2倍以上</option>
+              <option value="1.5">1.5倍以上</option>
+              <option value="4">4倍のみ</option>
+            </select>
+          </label>
+        </div>
+        <div id="partySlotChecks" class="chips"></div>
+      </section>
+
+      <section class="panel">
+        <h2>全体勝率・弱点・負け越し解析</h2>
+        <div class="toolbar">
+          <label class="meta">組み合わせ方式
+            <select id="comboMode">
+              <option value="sample">ランダムサンプリング</option>
+              <option value="brute">総当たり (全組み合わせ)</option>
+            </select>
+          </label>
+          <label class="meta">対戦パーティ数 <input id="simPartyCount" type="number" min="1" max="1000000000" step="100" value="800" style="width:95px;" /></label>
+          <label class="meta">総当たり上限 <input id="bruteCap" type="number" min="1" max="1000000000" step="1000" value="50000" style="width:105px;" /></label>
+          <label class="meta">選出数 <select id="pickCount"><option value="2">2v2</option><option value="3">3v3</option><option value="4">4v4</option><option value="6" selected>6v6</option></select></label>
+          <label class="meta">技構成
+            <select id="oppSetMode">
+              <option value="coverage">代表4技(タイプ分散/高威力)</option>
+              <option value="topPower">高威力4技</option>
+              <option value="allMoves">総当たり(全有効攻撃技)</option>
+              <option value="allWithStatus" selected>総当たり(全攻撃+変化技)</option>
+            </select>
+          </label>
+          <button id="runAnalysisBtn" type="button">解析を実行</button>
+          <button id="cancelAnalysisBtn" type="button" class="danger" disabled>中断</button>
+        </div>
+        <div class="toolbar" style="margin-top:0.45rem;">
+          <label class="meta">全総当たり努力値(EV)パターン
+            <select id="evSpreadMode">
+              <option value="single" selected>基準のみ (CS/AS/HB相当)</option>
+              <option value="core3">主要3型 (CS/HB/HA)</option>
+              <option value="full6">微細6型 (CS/HB/HD/HA/HS/BD)</option>
+              <option value="all">全パターン総当たり (15型・微細配分込)</option>
+              <option value="grid32">32段階(旧510)全振り分け探索</option>
+            </select>
+          </label>
+          <label class="meta">全総当たり持ち物パターン
+            <select id="itemPatternMode">
+              <option value="rule" selected>ルール連動のみ</option>
+              <option value="core3">主要3種 (鉢巻/眼鏡/珠)</option>
+              <option value="full6">微細6種 (鉢巻/眼鏡/珠/タスキ/ブーツ/石)</option>
+            </select>
+          </label>
+          <label class="meta">1ポケモンあたり上限
+            <input id="perPokeSpreadCap" type="number" min="1" max="36" step="1" value="12" style="width:68px;" />
+          </label>
+          <span id="spreadComboInfo" class="meta">展開数: 1パターン/体</span>
+        </div>
+        <div class="progress"><div id="analysisProgress"></div></div>
+        <div id="analysisStatus" class="meta">未実行</div>
+      </section>
+
+      <div class="kpi">
+        <div class="kpi-card"><span>パーティ仮想勝率</span><strong id="metaPartyWinRate">-</strong></div>
+        <div class="kpi-card"><span>1v1 総当たり勝率</span><strong id="meta1v1WinRate">-</strong></div>
+        <div class="kpi-card"><span>弱点タイプ数(平均)</span><strong id="metaWeakCount" class="warn">-</strong></div>
+        <div class="kpi-card"><span>対象プール数</span><strong id="metaPoolCount">-</strong></div>
+      </div>
+
+      <section class="panel">
+        <h3>計算上のパーティ弱点（被効果抜群・特性補正考慮）</h3>
+        <div id="weaknessChips" class="chips"></div>
+      </section>
+
+      <section class="panel">
+        <h2>レギュレーション別ルール（メガシンカ・持ち物/アイテム制限）</h2>
+        <div class="toolbar" style="margin-bottom:0.45rem;">
+          <label class="meta">ルール適用対象
+            <select id="regRuleTarget">
+              <option value="__ACTIVE__" selected>ヘッダ/選択中レギュに連動</option>
+              <option value="all">全レギュ共通</option>
+              <option value="d">レギュD (新レギュ想定)</option>
+              <option value="c">レギュC</option>
+              <option value="b">レギュB</option>
+              <option value="a">レギュA</option>
+            </select>
+          </label>
+          <label class="meta">メガシンカ
+            <select id="ruleMegaMode">
+              <option value="allowed" selected>許可 (1体/パーティ)</option>
+              <option value="restricted">制限 (条件付き/1体)</option>
+              <option value="banned">禁止</option>
+            </select>
+          </label>
+          <label class="meta">持ち物/アイテム
+            <select id="ruleItemMode">
+              <option value="standard" selected>標準 (重複不可・専用石可)</option>
+              <option value="itemless">持ち物なし (アイテム禁止)</option>
+              <option value="no_mega_stone">メガストーン禁止</option>
+              <option value="free">制限なし (重複可)</option>
+            </select>
+          </label>
+          <label class="meta">1v1/解析での持ち物補正
+            <select id="ruleItemEffect">
+              <option value="auto" selected>ルール自動 (珠/鉢巻/眼鏡/石相当)</option>
+              <option value="none">補正なし</option>
+              <option value="boost_only">火力アイテムのみ(1.1x)</option>
+            </select>
+          </label>
+          <button id="saveRegRulesBtn" type="button" class="ghost">ルールを保存</button>
+          <button id="resetRegRulesBtn" type="button" class="ghost">プリセット復元</button>
+        </div>
+        <div class="toolbar" style="margin-bottom:0.45rem;">
+          <label class="meta">物理枠持ち物
+            <select id="rulePhysItem">
+              <option value="auto" selected>自動 (鉢巻/珠/石)</option>
+              <option value="choice_band">こだわりハチマキ (1.5x)</option>
+              <option value="life_orb">いのちのたま (1.3x)</option>
+              <option value="muscle_band">ちからのハチマキ (1.1x)</option>
+              <option value="focus_sash">きあいのタスキ (耐久/生存)</option>
+              <option value="heavy_duty_boots">あつぞこブーツ (弱点軽減)</option>
+              <option value="none">なし (1.0x)</option>
+            </select>
+          </label>
+          <label class="meta">特殊枠持ち物
+            <select id="ruleSpecItem">
+              <option value="auto" selected>自動 (眼鏡/珠/石)</option>
+              <option value="choice_specs">こだわりメガネ (1.5x)</option>
+              <option value="life_orb">いのちのたま (1.3x)</option>
+              <option value="wise_glasses">ものしりメガネ (1.1x)</option>
+              <option value="focus_sash">きあいのタスキ (耐久/生存)</option>
+              <option value="heavy_duty_boots">あつぞこブーツ (弱点軽減)</option>
+              <option value="none">なし (1.0x)</option>
+            </select>
+          </label>
+          <label class="meta">メガ枠持ち物
+            <select id="ruleMegaItem">
+              <option value="mega_stone" selected>メガストーン (1.15x/メガ)</option>
+              <option value="booster_stone">強化メガ石 (1.2x/メガ)</option>
+              <option value="none">なし (1.0x)</option>
+            </select>
+          </label>
+          <label class="meta">探索出力フォーマット
+            <select id="optOutputFormat">
+              <option value="cards" selected>カード表示</option>
+              <option value="table">比較テーブル</option>
+              <option value="markdown">Markdownコピー用</option>
+              <option value="json">JSON</option>
+            </select>
+          </label>
+          <button id="copyOptOutputBtn" type="button" class="ghost">出力をコピー</button>
+        </div>
+        <div id="regRuleSummary" class="meta">現在のルール: 読み込み中...</div>
+      </section>
+
+      <section class="panel">
+        <h2>レギュレーション別・計算上最適パーティ探索</h2>
+        <div class="toolbar" style="margin-bottom:0.5rem;">
+          <label class="meta">対象レギュ
+            <select id="optRegSelect">
+              <option value="__SELECTED__">選択中レギュ条件</option>
+              <option value="__ALL__">全レギュレーション</option>
+            </select>
+          </label>
+          <label class="meta">パーティサイズ
+            <select id="optPartySize">
+              <option value="3">3体</option>
+              <option value="4">4体</option>
+              <option value="6" selected>6体</option>
+            </select>
+          </label>
+          <label class="meta">探索方式
+            <select id="optSearchMode">
+              <option value="beam" selected>ビーム探索 (高速・高精度)</option>
+              <option value="greedy">貪欲法 (最速)</option>
+              <option value="random">ランダム山登り</option>
+            </select>
+          </label>
+          <label class="meta">候補プール上限
+            <input id="optPoolLimit" type="number" min="8" max="200" step="4" value="48" style="width:76px;" />
+          </label>
+          <label class="meta">評価相手数
+            <input id="optOppSample" type="number" min="20" max="400" step="10" value="120" style="width:78px;" />
+          </label>
+          <label class="meta"><input id="optUniqueTypes" type="checkbox" /> タイプ重複を抑制</label>
+          <button id="runOptPartyBtn" type="button">最適パーティを探索</button>
+          <button id="runAllRegsOptBtn" type="button" class="ghost">全レギュ一括比較</button>
+          <button id="applyOptPartyBtn" type="button" class="ghost" disabled>パーティ登録へ反映</button>
+        </div>
+        <div id="optPartyStatus" class="meta">未実行 — レギュレーションごとの1v1勝率・弱点分散・補完度から最適パーティを探索します。</div>
+        <div id="optPartyResult" style="margin-top:0.65rem;"></div>
+      </section>
+
+      <div class="grid-2">
+        <section class="panel">
+          <h3>計算上負け越し傾向のポケモン (Top 15)</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>相手ポケモン</th><th>敗率</th><th>被KO/自KO</th><th>主因</th></tr></thead>
+              <tbody id="losingPokeBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>計算上負け越し傾向の組み合わせ (2体ペア Top 15)</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>相手ペア</th><th>対戦数</th><th>自パーティ敗率</th></tr></thead>
+              <tbody id="losingPairBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 4: CONVERTER -->
+    <div id="tab-convert" class="tab-pane">
+      <section class="panel">
+        <h2>pka.txt / 分割断片 → wmt_dataset.json 変換 &amp; IndexedDB 反映</h2>
+        <div id="dropzone" class="dropzone">
+          ここに <code>pka.txt</code> をドラッグ＆ドロップ（またはクリックしてファイル選択）
+          <input id="convFileInput" type="file" accept=".txt,.js,.html" hidden />
+        </div>
+        <textarea id="convRawInput" placeholder="ファイルを読まない場合は、ここに断片を貼り付けてください"></textarea>
+        <div class="toolbar" style="margin-top:0.75rem;">
+          <button id="convPreviewBtn" type="button">変換してプレビュー</button>
+          <button id="convApplyBtn" type="button">IndexedDB に反映してツールへ</button>
+          <button id="convDownloadBtn" type="button" disabled>wmt_dataset.json をダウンロード</button>
+          <button id="convClearBtn" type="button" class="ghost">クリア</button>
+        </div>
+        <div id="convStatus" class="meta" style="margin-top:0.5rem;"></div>
+        <div class="kpi" style="margin-top:0.75rem;">
+          <div class="kpi-card"><span>ポケモン</span><strong id="convCountPoke">0</strong></div>
+          <div class="kpi-card"><span>技</span><strong id="convCountMove">0</strong></div>
+          <div class="kpi-card"><span>特性</span><strong id="convCountAbility">0</strong></div>
+          <div class="kpi-card"><span>レギュレーション</span><strong id="convCountReg">0</strong></div>
+        </div>
+        <pre id="convPreview">// 変換結果がここに表示されます</pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const DB_NAME = 'wmtDB';
+    const DB_VERSION = 1;
+    const DATASET_KEY = 'wmt_dataset_v1';
+    const PARTY_KEY = 'wmt_party_v1';
+    const ANALYSIS_PREFIX = 'wmt_analysis_v4:';
+    const RULES_KEY = 'wmt_reg_rules_v1';
+
+    const ITEM_PRESETS = {
+      auto: { label: '自動', mult: null, sustain: 0 },
+      none: { label: 'なし', mult: 1.0, sustain: 0 },
+      choice_band: { label: 'こだわりハチマキ', mult: 1.5, sustain: 0 },
+      choice_specs: { label: 'こだわりメガネ', mult: 1.5, sustain: 0 },
+      life_orb: { label: 'いのちのたま', mult: 1.3, sustain: 0 },
+      muscle_band: { label: 'ちからのハチマキ', mult: 1.1, sustain: 0 },
+      wise_glasses: { label: 'ものしりメガネ', mult: 1.1, sustain: 0 },
+      focus_sash: { label: 'きあいのタスキ', mult: 1.0, sustain: 0.55 },
+      heavy_duty_boots: { label: 'あつぞこブーツ', mult: 1.0, sustain: 0.35 },
+      mega_stone: { label: 'メガストーン', mult: 1.15, sustain: 0.1 },
+      booster_stone: { label: '強化メガ石', mult: 1.2, sustain: 0.15 }
+    };
+
+    const DEFAULT_REG_RULES = {
+      d: { mega: 'allowed', item: 'standard', itemEffect: 'auto', physItem: 'auto', specItem: 'auto', megaItem: 'mega_stone', label: 'レギュD' },
+      c: { mega: 'restricted', item: 'no_mega_stone', itemEffect: 'auto', physItem: 'life_orb', specItem: 'choice_specs', megaItem: 'none', label: 'レギュC' },
+      b: { mega: 'banned', item: 'standard', itemEffect: 'auto', physItem: 'choice_band', specItem: 'life_orb', megaItem: 'none', label: 'レギュB' },
+      a: { mega: 'banned', item: 'itemless', itemEffect: 'none', physItem: 'none', specItem: 'none', megaItem: 'none', label: 'レギュA' },
+      all: { mega: 'allowed', item: 'standard', itemEffect: 'auto', physItem: 'auto', specItem: 'auto', megaItem: 'mega_stone', label: '全レギュ共通' }
+    };
+    let regRulesState = JSON.parse(JSON.stringify(DEFAULT_REG_RULES));
+
+    const TYPE_CHART = {
+      ノ: { 岩: 0.5, ゴ: 0, 鋼: 0.5 },
+      炎: { 草: 2, 氷: 2, 虫: 2, 鋼: 2, 炎: 0.5, 水: 0.5, ド: 0.5, 岩: 0.5 },
+      水: { 炎: 2, 地: 2, 岩: 2, 水: 0.5, 草: 0.5, ド: 0.5 },
+      電: { 水: 2, 飛: 2, 地: 0, 電: 0.5, 草: 0.5, ド: 0.5 },
+      草: { 水: 2, 地: 2, 岩: 2, 炎: 0.5, 草: 0.5, 毒: 0.5, 飛: 0.5, 虫: 0.5, ド: 0.5, 鋼: 0.5 },
+      氷: { 草: 2, 地: 2, 飛: 2, ド: 2, 炎: 0.5, 水: 0.5, 氷: 0.5, 鋼: 0.5 },
+      格: { ノ: 2, 氷: 2, 岩: 2, 悪: 2, 鋼: 2, 毒: 0.5, 飛: 0.5, エ: 0.5, 虫: 0.5, 妖: 0.5, ゴ: 0 },
+      毒: { 草: 2, 妖: 2, 毒: 0.5, 地: 0.5, 岩: 0.5, ゴ: 0.5, 鋼: 0 },
+      地: { 炎: 2, 電: 2, 毒: 2, 岩: 2, 鋼: 2, 草: 0.5, 虫: 0.5, 飛: 0 },
+      飛: { 草: 2, 格: 2, 虫: 2, 電: 0.5, 岩: 0.5, 鋼: 0.5 },
+      エ: { 格: 2, 毒: 2, エ: 0.5, 鋼: 0.5, 悪: 0 },
+      虫: { 草: 2, エ: 2, 悪: 2, 炎: 0.5, 格: 0.5, 毒: 0.5, 飛: 0.5, ゴ: 0.5, 鋼: 0.5, 妖: 0.5 },
+      岩: { 炎: 2, 氷: 2, 飛: 2, 虫: 2, 格: 0.5, 地: 0.5, 鋼: 0.5 },
+      ゴ: { エ: 2, ゴ: 2, 悪: 0.5, ノ: 0 },
+      ド: { ド: 2, 鋼: 0.5, 妖: 0 },
+      悪: { エ: 2, ゴ: 2, 格: 0.5, 悪: 0.5, 妖: 0.5 },
+      鋼: { 氷: 2, 岩: 2, 妖: 2, 炎: 0.5, 水: 0.5, 電: 0.5, 鋼: 0.5 },
+      妖: { 格: 2, ド: 2, 悪: 2, 炎: 0.5, 毒: 0.5, 鋼: 0.5 }
+    };
+    const ALL_TYPES = Object.keys(TYPE_CHART);
+
+    // --- IndexedDB ---
+    function openWmtDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('dataset')) db.createObjectStore('dataset', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('party')) db.createObjectStore('party', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('analysisCache')) db.createObjectStore('analysisCache', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('rules')) db.createObjectStore('rules', { keyPath: 'id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbGet(storeName, id) {
+      const db = await openWmtDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(id);
+        req.onsuccess = () => resolve(req.result?.value ?? null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSet(storeName, id, value) {
+      const db = await openWmtDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put({ id, value, updatedAt: Date.now() });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function idbGetLatestAnalysis() {
+      const db = await openWmtDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('analysisCache', 'readonly');
+        const req = tx.objectStore('analysisCache').getAll();
+        req.onsuccess = () => {
+          const rows = req.result || [];
+          rows.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          resolve(rows[0]?.value ?? null);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    let dataset = { pokemon: [], moves: [], abilities: [], regulations: [], abilityMatchups: {} };
+    let moveMap = new Map();
+    let abilityMap = new Map();
+    let partyState = { name: 'マイパーティ', slots: [] };
+    let latestConvertedDataset = null;
+    let cancelRequested = false;
+
+    const $ = (id) => document.getElementById(id);
+    const calcStat50 = (base, isHp = false) => base == null ? (isHp ? 175 : 100) : (isHp ? base * 2 + 60 : base * 2 + 5);
+    const stageMult = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s));
+    const calcBst = (p) => {
+      const st = p?.stats;
+      if (!st) return 0;
+      return [st.hp, st.atk, st.def, st.spa, st.spd, st.spe].reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
+    };
+
+    // --- Converter ---
+    function evalLiteral(expr) {
+      return Function('"use strict"; return (' + expr + ');')();
+    }
+
+    function parseWmtDataset(rawText) {
+      const warnings = [];
+      let text = String(rawText || '').trim();
+      if (/^デスバーン'/.test(text) && !text.includes('pokemonDatas')) {
+        text = "{id:'1085',idx:86700,aid:'553192',no:'0867',n:'" + text;
+        warnings.push('先頭断片を デスバーン (id:1085) として補完しました。');
+      }
+
+      const pokeMatches = text.match(/\{id:'\d+',idx:\d+,[^}]*?\}(?=,|\])/g) || [];
+      const pokeMap = new Map();
+      for (const item of pokeMatches) {
+        try {
+          const p = evalLiteral(item);
+          if (!p || p.n == null || p.st == null) continue;
+          const [hp, atk, def, spa, spd, spe] = String(p.st).split('-').map((v) => v === '' ? null : Number(v));
+          pokeMap.set(Number(p.id), {
+            id: Number(p.id),
+            idx: Number(p.idx),
+            no: p.no,
+            name: p.n,
+            types: [p.t1, p.t2].filter(Boolean),
+            moves: p.mvs ? String(p.mvs).split(',').map(Number) : [],
+            abilities: p.abs ? String(p.abs).split(',').map(Number) : [],
+            flags: Array.isArray(p.fg) ? p.fg : [],
+            stats: { hp, atk, def, spa, spd, spe },
+            regions: p.rg ? String(p.rg).split(',') : [],
+            sprite: p.i || null,
+            spriteShiny: p.i2 || null
+          });
+        } catch (_) {}
+      }
+
+      const moveMatches = text.match(/\{id:'\d+',n:'[^']*',t:'[^']*',c:'[^']*',st:'[^']*',tx:'[^']*',aid:'[^']*'\}/g) || [];
+      const moveMapLocal = new Map();
+      for (const item of moveMatches) {
+        try {
+          const m = evalLiteral(item);
+          const [power, accuracy, pp] = String(m.st || '').split(',').map((v) => v === '' ? null : Number(v));
+          moveMapLocal.set(Number(m.id), {
+            id: Number(m.id), name: m.n, type: m.t, category: m.c, power, accuracy, pp,
+            description: m.tx, aid: m.aid || null
+          });
+        } catch (_) {}
+      }
+
+      const abilityMatches = text.match(/\{id:'\d+',n:'[^']*',tx:'[^']*',aid:'[^']*'\}/g) || [];
+      const abilityMapLocal = new Map();
+      for (const item of abilityMatches) {
+        try {
+          const a = evalLiteral(item);
+          abilityMapLocal.set(Number(a.id), { id: Number(a.id), name: a.n, description: a.tx, aid: a.aid || null });
+        } catch (_) {}
+      }
+
+      let regulations = [];
+      const regMatch = text.match(/(?:window\.wmt\.)?regulationDatas\s*=\s*(\[[\s\S]*?\]);/);
+      if (regMatch) {
+        try {
+          regulations = evalLiteral(regMatch[1]).map((r) => ({ ...r, isNew: r.id === 'd' }));
+        } catch (_) {}
+      }
+
+      let abilityMatchups = {};
+      const matchupMatch = text.match(/window\.matchupsByAbility\s*=\s*(\{[\s\S]*?\});/);
+      if (matchupMatch) {
+        try {
+          abilityMatchups = evalLiteral(matchupMatch[1].replace(/,\s*\}/g, '}'));
+        } catch (_) {
+          warnings.push('matchupsByAbility の一部をパースできませんでした。');
+        }
+      }
+
+      return {
+        exportedAt: new Date().toISOString(),
+        warnings,
+        pokemon: Array.from(pokeMap.values()).sort((a, b) => a.idx - b.idx),
+        moves: Array.from(moveMapLocal.values()).sort((a, b) => a.id - b.id),
+        abilities: Array.from(abilityMapLocal.values()).sort((a, b) => a.id - b.id),
+        regulations,
+        abilityMatchups
+      };
+    }
+
+    // --- Type & Damage ---
+    function getBaseTypeMult(moveType, defTypes) {
+      const row = TYPE_CHART[moveType] || {};
+      return (defTypes || []).reduce((m, t) => t ? m * (row[t] ?? 1) : m, 1);
+    }
+
+    function calcAbilityTypeMult(moveType, defTypes, defAbilId, isFullHp = true) {
+      const base = getBaseTypeMult(moveType, defTypes);
+      const entry = defAbilId != null ? dataset.abilityMatchups?.[String(defAbilId)] : null;
+      const rule = entry ? entry[moveType] : undefined;
+      if (typeof rule === 'number' && rule <= -99) return { mult: 0, immune: true, base, rule };
+      let mult = base;
+      if (typeof rule === 'number') {
+        mult = rule < 0 ? base * Math.pow(0.5, Math.abs(Math.trunc(rule))) : rule;
+      }
+      const aid = String(defAbilId ?? '');
+      if ((aid === '114' || aid === '126') && mult > 1) mult *= 0.75;
+      if (aid === '258' && isFullHp) mult *= 0.5;
+      return { mult, immune: mult === 0, base, rule: rule ?? null };
+    }
+
+    function isMegaPokemon(poke) {
+      if (!poke) return false;
+      const name = String(poke.name || '');
+      const flags = Array.isArray(poke.flags) ? poke.flags.join(',') : '';
+      return /メガ|Mega/i.test(name) || /mega/i.test(flags) || (Number(poke.id) >= 10000 && /メガ/.test(name));
+    }
+
+    function resolveActiveRegId(explicitRegOption = null) {
+      const target = $('regRuleTarget')?.value || '__ACTIVE__';
+      if (target !== '__ACTIVE__') return target;
+      if (explicitRegOption && explicitRegOption !== '__SELECTED__' && explicitRegOption !== '__ALL__') {
+        return explicitRegOption;
+      }
+      const selectedRegs = getSelectedMetaRegulations();
+      if (selectedRegs.length === 1) return selectedRegs[0];
+      const headerReg = $('regFilter')?.value;
+      if (headerReg) return headerReg;
+      return 'all';
+    }
+
+    function getActiveRegRule(explicitRegOption = null) {
+      const regId = resolveActiveRegId(explicitRegOption);
+      return { regId, ...(regRulesState[regId] || regRulesState.all || DEFAULT_REG_RULES.all) };
+    }
+
+    function getAssignedItemKey(poke, rule) {
+      if (!rule || rule.item === 'itemless') return 'none';
+      if (isMegaPokemon(poke)) {
+        if (rule.item === 'no_mega_stone' || rule.mega === 'banned') return 'none';
+        const mk = rule.megaItem || 'mega_stone';
+        return ITEM_PRESETS[mk] ? mk : 'mega_stone';
+      }
+      const isSpec = (poke?.stats?.spa || 0) > (poke?.stats?.atk || 0);
+      const key = isSpec ? (rule.specItem || 'auto') : (rule.physItem || 'auto');
+      return ITEM_PRESETS[key] ? key : 'auto';
+    }
+
+    function syncRuleInputsFromSelection() {
+      const rule = getActiveRegRule();
+      if ($('ruleMegaMode')) $('ruleMegaMode').value = rule.mega || 'allowed';
+      if ($('ruleItemMode')) $('ruleItemMode').value = rule.item || 'standard';
+      if ($('ruleItemEffect')) $('ruleItemEffect').value = rule.itemEffect || 'auto';
+      if ($('rulePhysItem')) $('rulePhysItem').value = rule.physItem || 'auto';
+      if ($('ruleSpecItem')) $('ruleSpecItem').value = rule.specItem || 'auto';
+      if ($('ruleMegaItem')) $('ruleMegaItem').value = rule.megaItem || 'mega_stone';
+      renderRegRuleSummary();
+    }
+
+    function renderRegRuleSummary() {
+      const rule = getActiveRegRule();
+      const megaLabel = rule.mega === 'banned' ? 'メガ禁止' : rule.mega === 'restricted' ? 'メガ制限(1体)' : 'メガ許可(1体)';
+      const itemLabel = rule.item === 'itemless' ? '持ち物なし' : rule.item === 'no_mega_stone' ? 'メガ石禁止' : rule.item === 'free' ? '重複可' : '標準(重複不可)';
+      const effLabel = rule.itemEffect === 'none' ? '補正なし' : rule.itemEffect === 'boost_only' ? '火力補正1.1x' : '自動補正';
+      const physLabel = ITEM_PRESETS[rule.physItem || 'auto']?.label || '自動';
+      const specLabel = ITEM_PRESETS[rule.specItem || 'auto']?.label || '自動';
+      const megaItemLabel = ITEM_PRESETS[rule.megaItem || 'mega_stone']?.label || 'メガストーン';
+      if ($('regRuleSummary')) {
+        $('regRuleSummary').textContent = `適用ルール [${rule.regId}]: ${megaLabel} / ${itemLabel} / ${effLabel} | 物:${physLabel} / 特:${specLabel} / メガ:${megaItemLabel}`;
+      }
+    }
+
+    function getItemDamageMult(poke, move, rule) {
+      if (!rule || rule.item === 'itemless' || rule.itemEffect === 'none') return 1;
+      const isMega = isMegaPokemon(poke);
+      if (isMega && (rule.item === 'no_mega_stone' || rule.mega === 'banned')) return 1;
+      const itemKey = getAssignedItemKey(poke, rule);
+      const preset = ITEM_PRESETS[itemKey];
+      if (preset && preset.mult != null) {
+        if (rule.itemEffect === 'boost_only') return Math.min(preset.mult, 1.15);
+        return preset.mult;
+      }
+      if (rule.itemEffect === 'boost_only') return 1.1;
+      if (isMega) return 1.15;
+      const bst = calcBst(poke);
+      return bst >= 520 ? 1.1 : 1.15;
+    }
+
+    function enforcePartyRuleConstraints(entries, rule) {
+      if (!rule) return entries;
+      let megaUsed = 0;
+      const usedItemBuckets = new Set();
+      const result = [];
+      for (const e of entries) {
+        const isMega = isMegaPokemon(e.poke);
+        if (isMega) {
+          if (rule.mega === 'banned' || rule.item === 'no_mega_stone') continue;
+          if (megaUsed >= 1) continue;
+          megaUsed += 1;
+        }
+        const bucket = isMega ? 'mega_stone' : ((e.poke.stats?.spa || 0) > (e.poke.stats?.atk || 0) ? 'specs_or_orb' : 'band_or_orb');
+        if (rule.item === 'standard' && usedItemBuckets.has(bucket)) continue;
+        usedItemBuckets.add(bucket);
+        result.push(e);
+      }
+      return result;
+    }
+
+    function calcDamage(level, move, atkPoke, atkAbilId, defPoke, defAbilId, opts = {}) {
+      if (!move || !atkPoke || !defPoke || move.category === '変' || move.power == null) {
+        return { min: 0, max: 0, immune: false, mult: 0, typeInfo: { mult: 0, immune: false, base: 1, rule: null } };
+      }
+      const typeInfo = calcAbilityTypeMult(move.type, defPoke.types, defAbilId, opts.defFullHp ?? true);
+      if (typeInfo.immune) return { min: 0, max: 0, immune: true, mult: 0, typeInfo };
+
+      const isSpec = move.category === '特';
+      const atkBase = isSpec ? atkPoke.stats?.spa : atkPoke.stats?.atk;
+      const defBase = isSpec ? defPoke.stats?.spd : defPoke.stats?.def;
+      let atkVal = (opts.atkStat ?? calcStat50(atkBase)) * stageMult(opts.atkStage ?? 0);
+      let defVal = (opts.defStat ?? calcStat50(defBase)) * stageMult(opts.defStage ?? 0);
+
+      const aid = String(atkAbilId ?? '');
+      const daid = String(defAbilId ?? '');
+      if (aid === '84' && !isSpec) atkVal *= 2;
+      if (aid === '176' && !isSpec) atkVal *= 2;
+      if (aid === '262' && move.type === '電') atkVal *= 1.3;
+      if (aid === '263' && move.type === 'ド') atkVal *= 1.5;
+      if (aid === '293' && /切る|斬|カッター|ブレード/.test(move.name)) atkVal *= 1.5;
+      if (daid === '125' && !isSpec) defVal *= 0.5;
+
+      let stab = (atkPoke.types || []).includes(move.type) ? 1.5 : 1;
+      if (stab > 1 && aid === '88') stab = 2;
+
+      let fieldMult = 1;
+      if (opts.weather === 'rain' && move.type === '水') fieldMult *= 1.5;
+      if (opts.weather === 'rain' && move.type === '炎') fieldMult *= 0.5;
+      if (opts.weather === 'sun' && move.type === '炎') fieldMult *= 1.5;
+      if (opts.weather === 'sun' && move.type === '水') fieldMult *= 0.5;
+      if (opts.terrain === 'electric' && move.type === '電') fieldMult *= 1.3;
+      if (opts.terrain === 'grassy' && move.type === '草') fieldMult *= 1.3;
+      if (opts.terrain === 'psychic' && move.type === 'エ') fieldMult *= 1.3;
+      if (opts.terrain === 'grassy' && move.id === 181) fieldMult *= 0.5;
+
+      const burnMult = (!isSpec && opts.isBurn && move.id !== 150 && aid !== '46') ? 0.5 : 1;
+      const critMult = opts.isCrit ? (aid === '65' ? 2.25 : 1.5) : 1;
+      const power = opts.overridePower ?? move.power;
+
+      const baseDmg = Math.floor(
+        (Math.floor((2 * level) / 5 + 2) * power * (atkVal / Math.max(1, defVal))) / 50
+      ) + 2;
+      const activeRule = opts.rule || getActiveRegRule();
+      const itemMult = getItemDamageMult(atkPoke, move, activeRule);
+      const totalMult = stab * typeInfo.mult * fieldMult * burnMult * critMult * itemMult;
+      return {
+        min: Math.floor(baseDmg * totalMult * 0.85),
+        max: Math.floor(baseDmg * totalMult * 1.0),
+        immune: false,
+        mult: totalMult,
+        typeInfo
+      };
+    }
+
+    function getMovesForPokemon(poke, mode = 'coverage') {
+      const allMoves = (poke.moves || []).map((id) => moveMap.get(id)).filter(Boolean);
+      if (mode === 'allWithStatus') return allMoves.map((m) => m.id);
+      const candidates = allMoves.filter((m) => m.category !== '変' && m.power != null);
+      if (mode === 'allMoves') return candidates.map((m) => m.id);
+      if (mode === 'topPower') return candidates.sort((a, b) => b.power - a.power).slice(0, 4).map((m) => m.id);
+
+      const picked = [];
+      const usedTypes = new Set();
+      for (const m of candidates.filter((m) => (poke.types || []).includes(m.type)).sort((a, b) => b.power - a.power)) {
+        if (picked.length < 2 && !usedTypes.has(m.type)) { picked.push(m); usedTypes.add(m.type); }
+      }
+      for (const m of candidates.sort((a, b) => b.power - a.power)) {
+        if (picked.length >= 4) break;
+        if (!picked.some((p) => p.id === m.id) && !usedTypes.has(m.type)) { picked.push(m); usedTypes.add(m.type); }
+      }
+      for (const m of candidates.sort((a, b) => b.power - a.power)) {
+        if (picked.length >= 4) break;
+        if (!picked.some((p) => p.id === m.id)) picked.push(m);
+      }
+      return picked.map((m) => m.id);
+    }
+
+    // --- Status Moves & Combo Plans ---
+    function classifyStatusMove(move) {
+      const name = move.name || '';
+      const tx = move.description || '';
+      const heal = /HPを回復|最大HPの|回復する|ねむる|やどりぎ/.test(tx);
+      const boostAtk = /(攻撃|特攻|こうげき|とくこう).*(上が|ぐーんと|ぐん)/.test(tx) || /りゅうのまい|つるぎのまい|わるだくみ|ビルドアップ|ちょうのまい/.test(name);
+      const boostDef = /(防御|特防|ぼうぎょ|とくぼう).*(上が|ぐーんと|ぐん)/.test(tx) || /てっぺき|めいそう|ドわすれ|コスミックパワー/.test(name);
+      const boostSpe = /(素早さ|すばやさ).*(上が|ぐーんと|ぐん)/.test(tx) || /りゅうのまい|ちょうのまい|こうそくいどう/.test(name);
+      const debuff = /(下げる|さげる|まひ|やけど|どく|もうどく|こんらん|ねむり)/.test(tx);
+      const guard = /防ぐ|ダメージを減らす|壁|みがわり|まもる|ニードルガード|トーチカ/.test(tx + name);
+
+      return {
+        healScore: heal ? 0.85 : 0,
+        atkBoostMult: boostAtk ? 1.5 : 1.0,
+        defBoostMult: boostDef ? 1.35 : 1.0,
+        speBoostBonus: boostSpe ? 1.2 : 0,
+        debuffScore: debuff ? 0.55 : 0,
+        guardScore: guard ? 0.45 : 0
+      };
+    }
+
+    function buildMovePlans(poke, moveIds, includeStatus) {
+      const allMoves = (moveIds || poke.moves || []).map((id) => moveMap.get(id)).filter(Boolean);
+      const atkMoves = allMoves.filter((m) => m.category !== '変' && m.power != null);
+      const statusMoves = includeStatus ? allMoves.filter((m) => m.category === '変') : [];
+      const plans = [];
+
+      for (const m of atkMoves) {
+        plans.push({ kind: 'attack', move: m, atkStage: 0, defStage: 0, speBonus: 0, sustain: 0, label: m.name });
+      }
+      const topAtk = [...atkMoves].sort((a, b) => (b.power || 0) - (a.power || 0)).slice(0, 6);
+      for (const s of statusMoves) {
+        const info = classifyStatusMove(s);
+        plans.push({
+          kind: 'status', move: s, atkStage: 0, defStage: info.defBoostMult > 1 ? 1 : 0,
+          speBonus: info.speBoostBonus, sustain: info.healScore + info.debuffScore + info.guardScore, label: s.name
+        });
+        if (info.atkBoostMult > 1 || info.debuffScore > 0) {
+          for (const m of topAtk) {
+            plans.push({
+              kind: 'combo', move: m, atkStage: info.atkBoostMult > 1 ? 1 : 0,
+              defStage: info.defBoostMult > 1 ? 1 : 0, speBonus: info.speBoostBonus,
+              sustain: info.debuffScore * 0.5, label: `${s.name}→${m.name}`
+            });
+          }
+        }
+      }
+      return plans.length ? plans : [{ kind: 'none', move: null, atkStage: 0, defStage: 0, speBonus: 0, sustain: 0, label: '-' }];
+    }
+
+    const EV_SPREAD_PRESETS = {
+      single: [{ id: 'base', label: '基準', hpEv: 0, atkEv: 252, defEv: 0, spaEv: 252, spdEv: 0, speEv: 252 }],
+      core3: [
+        { id: 'cs', label: 'CS', hpEv: 4, atkEv: 0, defEv: 0, spaEv: 252, spdEv: 0, speEv: 252 },
+        { id: 'hb', label: 'HB', hpEv: 252, atkEv: 0, defEv: 252, spaEv: 4, spdEv: 0, speEv: 0 },
+        { id: 'ha', label: 'HA', hpEv: 252, atkEv: 252, defEv: 0, spaEv: 0, spdEv: 4, speEv: 0 }
+      ],
+      full6: [
+        { id: 'cs', label: 'CS', hpEv: 4, atkEv: 0, defEv: 0, spaEv: 252, spdEv: 0, speEv: 252 },
+        { id: 'hb', label: 'HB', hpEv: 252, atkEv: 0, defEv: 252, spaEv: 4, spdEv: 0, speEv: 0 },
+        { id: 'hd', label: 'HD', hpEv: 252, atkEv: 0, defEv: 4, spaEv: 0, spdEv: 252, speEv: 0 },
+        { id: 'ha', label: 'HA', hpEv: 252, atkEv: 252, defEv: 0, spaEv: 0, spdEv: 4, speEv: 0 },
+        { id: 'hs', label: 'HS', hpEv: 252, atkEv: 0, defEv: 4, spaEv: 4, spdEv: 0, speEv: 248 },
+        { id: 'bd', label: 'BD', hpEv: 4, atkEv: 0, defEv: 128, spaEv: 0, spdEv: 128, speEv: 252 }
+      ],
+      all: [
+        { id: 'cs', label: 'CS', hpEv: 4, atkEv: 0, defEv: 0, spaEv: 252, spdEv: 0, speEv: 252 },
+        { id: 'as', label: 'AS', hpEv: 4, atkEv: 252, defEv: 0, spaEv: 0, spdEv: 0, speEv: 252 },
+        { id: 'hb', label: 'HB', hpEv: 252, atkEv: 0, defEv: 252, spaEv: 4, spdEv: 0, speEv: 0 },
+        { id: 'hd', label: 'HD', hpEv: 252, atkEv: 0, defEv: 4, spaEv: 0, spdEv: 252, speEv: 0 },
+        { id: 'ha', label: 'HA', hpEv: 252, atkEv: 252, defEv: 0, spaEv: 0, spdEv: 4, speEv: 0 },
+        { id: 'hc', label: 'HC', hpEv: 252, atkEv: 0, defEv: 4, spaEv: 252, spdEv: 0, speEv: 0 },
+        { id: 'hs', label: 'HS', hpEv: 252, atkEv: 0, defEv: 4, spaEv: 4, spdEv: 0, speEv: 248 },
+        { id: 'bc', label: 'BC', hpEv: 148, atkEv: 0, defEv: 108, spaEv: 252, spdEv: 0, speEv: 0 },
+        { id: 'ba', label: 'BA', hpEv: 148, atkEv: 252, defEv: 108, spaEv: 0, spdEv: 0, speEv: 0 },
+        { id: 'dc', label: 'DC', hpEv: 148, atkEv: 0, defEv: 0, spaEv: 252, spdEv: 108, speEv: 0 },
+        { id: 'da', label: 'DA', hpEv: 148, atkEv: 252, defEv: 0, spaEv: 0, spdEv: 108, speEv: 0 },
+        { id: 'bd', label: 'BD', hpEv: 4, atkEv: 0, defEv: 128, spaEv: 0, spdEv: 128, speEv: 252 },
+        { id: 'ds_s', label: 'CS-微速', hpEv: 68, atkEv: 0, defEv: 4, spaEv: 220, spdEv: 4, speEv: 212 },
+        { id: 'ds_a', label: 'AS-微速', hpEv: 68, atkEv: 220, defEv: 4, spaEv: 0, spdEv: 4, speEv: 212 },
+        { id: 'mix', label: '両刀CS', hpEv: 4, atkEv: 128, defEv: 0, spaEv: 128, spdEv: 0, speEv: 248 }
+      ]
+    };
+
+    const ITEM_PATTERN_PRESETS = {
+      rule: null,
+      core3: ['choice_band', 'choice_specs', 'life_orb'],
+      full6: ['choice_band', 'choice_specs', 'life_orb', 'focus_sash', 'heavy_duty_boots', 'mega_stone']
+    };
+
+    function generateEv32StepPatterns(cap = 256) {
+      // 旧510努力値 (63段階相当の16刻み=32段階配分: 各ステータス最大15段階=240/252相当、合計31.875≒32段階)
+      const steps = [0, 1, 2, 4, 8, 12, 15]; // 15*16=240 (端数+12で252相当)
+      const toEv = (st) => (st === 15 ? 252 : st * 16);
+      const patterns = [];
+      const seen = new Set();
+
+      // 主要3ステータスへ32段階(合計31/32)を分配する全組み合わせ
+      const axes = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
+      const combos = [];
+      for (let i = 0; i < axes.length; i++) {
+        for (let j = 0; j < axes.length; j++) {
+          if (i === j) continue;
+          for (let k = 0; k < axes.length; k++) {
+            if (k === i || k === j) continue;
+            combos.push([axes[i], axes[j], axes[k]]);
+          }
+        }
+      }
+
+      // 合計32段階(31ステップ+端数1)を全分配
+      const allocations = [
+        [15, 15, 1], [15, 14, 2], [15, 12, 4], [15, 8, 8], [15, 4, 12], [15, 1, 15],
+        [14, 14, 3], [14, 12, 5], [14, 8, 9], [14, 4, 13],
+        [12, 12, 7], [12, 10, 9], [12, 8, 11], [12, 6, 13], [12, 4, 15],
+        [10, 10, 11], [10, 8, 13], [8, 8, 15], [16, 15, 0], [16, 12, 3], [16, 8, 7], [16, 0, 15]
+      ];
+
+      for (const [a, b, c] of axes.length ? combos : []) {
+        for (const [s1, s2, s3] of allocations) {
+          const ev = { hpEv: 0, atkEv: 0, defEv: 0, spaEv: 0, spdEv: 0, speEv: 0 };
+          const map = { hp: 'hpEv', atk: 'atkEv', def: 'defEv', spa: 'spaEv', spd: 'spdEv', spe: 'speEv' };
+          ev[map[a]] = toEv(Math.min(15, s1));
+          ev[map[b]] = toEv(Math.min(15, s2));
+          ev[map[c]] = toEv(Math.min(15, s3));
+          const key = `${ev.hpEv},${ev.atkEv},${ev.defEv},${ev.spaEv},${ev.spdEv},${ev.speEv}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          patterns.push({
+            id: `g32_${patterns.length}`,
+            label: `32段(${Math.round((ev.hpEv+ev.atkEv+ev.defEv+ev.spaEv+ev.spdEv+ev.speEv)/16)})`,
+            ...ev
+          });
+          if (patterns.length >= cap) return patterns;
+        }
+      }
+      return patterns;
+    }
+
+    function getEvListForMode(evMode, cap = 256) {
+      if (evMode === 'grid32') return generateEv32StepPatterns(cap);
+      return EV_SPREAD_PRESETS[evMode] || EV_SPREAD_PRESETS.single;
+    }
+
+    function calcStatWithEv50(base, ev = 0, isHp = false) {
+      const evBonus = Math.floor((Number(ev) || 0) / 4);
+      if (base == null) return (isHp ? 175 : 100) + evBonus;
+      return (isHp ? base * 2 + 60 : base * 2 + 5) + evBonus;
+    }
+
+    function getPokeSpreadVariants(poke, rule) {
+      const evMode = $('evSpreadMode')?.value || 'single';
+      const itemMode = $('itemPatternMode')?.value || 'rule';
+      const maxCap = evMode === 'grid32' ? 2048 : (evMode === 'all' ? 128 : 36);
+      const cap = Math.max(1, Math.min(maxCap, Number($('perPokeSpreadCap')?.value) || (evMode === 'grid32' ? 512 : (evMode === 'all' ? 128 : 12))));
+
+      const evList = getEvListForMode(evMode, maxCap);
+      const isMega = isMegaPokemon(poke);
+      const defaultItem = getAssignedItemKey(poke, rule);
+
+      let itemKeys = [defaultItem];
+      if (itemMode !== 'rule' && rule?.item !== 'itemless') {
+        const raw = ITEM_PATTERN_PRESETS[itemMode] || [defaultItem];
+        itemKeys = raw.filter((k) => {
+          if (k === 'mega_stone' && (isMega === false || rule?.mega === 'banned' || rule?.item === 'no_mega_stone')) return false;
+          if ((k === 'choice_band' || k === 'choice_specs' || k === 'life_orb') && rule?.itemEffect === 'none') return false;
+          return true;
+        });
+        if (!itemKeys.length) itemKeys = [defaultItem];
+      }
+
+      const variants = [];
+      for (const ev of evList) {
+        for (const itemKey of itemKeys) {
+          variants.push({
+            ev,
+            itemKey,
+            itemMult: (rule?.item === 'itemless' || rule?.itemEffect === 'none') ? 1 : (ITEM_PRESETS[itemKey]?.mult ?? 1),
+            sustain: (rule?.item === 'itemless') ? 0 : (ITEM_PRESETS[itemKey]?.sustain ?? 0),
+            label: `${ev.label}@${ITEM_PRESETS[itemKey]?.label || 'なし'}`
+          });
+          if (variants.length >= cap) return variants;
+        }
+      }
+      return variants;
+    }
+
+    function updateSpreadComboInfo() {
+      const evMode = $('evSpreadMode')?.value || 'single';
+      const itemMode = $('itemPatternMode')?.value || 'rule';
+      const maxCap = evMode === 'grid32' ? 2048 : (evMode === 'all' ? 128 : 36);
+      const capInput = $('perPokeSpreadCap');
+      if (capInput) {
+        capInput.max = String(maxCap);
+        if (evMode === 'grid32' && Number(capInput.value) < 256) capInput.value = '512';
+        else if (evMode === 'all' && Number(capInput.value) < 90) capInput.value = '128';
+      }
+      const cap = Math.max(1, Math.min(maxCap, Number(capInput?.value) || 12));
+      const evLen = getEvListForMode(evMode, maxCap).length;
+      const itemLen = itemMode === 'rule' ? 1 : (ITEM_PATTERN_PRESETS[itemMode]?.length || 1);
+      const totalPairs = evLen * itemLen;
+      const count = Math.min(cap, totalPairs);
+      if ($('spreadComboInfo')) {
+        $('spreadComboInfo').textContent = `展開数: ${count}/${totalPairs}パターン/体 (EV ${evLen} × 持ち物 ${itemLen}, 上限 ${cap})`;
+      }
+    }
+
+    function evaluate1v1WithStatus(pA, abilA, moveIdsA, pB, abilB, moveIdsB, level, includeStatus, opts = {}) {
+      const rule = opts.rule || getActiveRegRule();
+      const varsA = opts.varsA || getPokeSpreadVariants(pA, rule);
+      const varsB = opts.varsB || getPokeSpreadVariants(pB, rule);
+
+      const plansA = buildMovePlans(pA, moveIdsA, includeStatus);
+      const plansB = buildMovePlans(pB, moveIdsB, includeStatus);
+
+      let sumScore = 0;
+      let pairCount = 0;
+      const reasonCounts = new Map();
+
+      for (const vA of varsA) {
+        const hpA = calcStatWithEv50(pA.stats?.hp, vA.ev.hpEv, true);
+        const speA = calcStatWithEv50(pA.stats?.spe, vA.ev.speEv, false) + (vA.ev.speEv >= 248 ? 6 : 0);
+        const atkBaseA = calcStatWithEv50(pA.stats?.atk, vA.ev.atkEv, false);
+        const spaBaseA = calcStatWithEv50(pA.stats?.spa, vA.ev.spaEv, false);
+        const defBaseA = calcStatWithEv50(pA.stats?.def, vA.ev.defEv, false);
+        const spdBaseA = calcStatWithEv50(pA.stats?.spd, vA.ev.spdEv, false);
+
+        for (const vB of varsB) {
+          const hpB = calcStatWithEv50(pB.stats?.hp, vB.ev.hpEv, true);
+          const speB = calcStatWithEv50(pB.stats?.spe, vB.ev.speEv, false) + (vB.ev.speEv >= 248 ? 6 : 0);
+          const atkBaseB = calcStatWithEv50(pB.stats?.atk, vB.ev.atkEv, false);
+          const spaBaseB = calcStatWithEv50(pB.stats?.spa, vB.ev.spaEv, false);
+          const defBaseB = calcStatWithEv50(pB.stats?.def, vB.ev.defEv, false);
+          const spdBaseB = calcStatWithEv50(pB.stats?.spd, vB.ev.spdEv, false);
+
+          const scoreSide = (atkP, abA, plans, defP, abB, targetHp, vAtk, vDef, atkStats, defStats) => {
+            let bestTurns = Infinity;
+            let bestPlan = null;
+            for (const pl of plans) {
+              if (!pl.move || pl.move.category === '変' || pl.move.power == null) {
+                const stTurns = pl.sustain > 0 ? Math.max(2.2, 6 - pl.sustain * 2.5) : Infinity;
+                if (stTurns < bestTurns) { bestTurns = stTurns; bestPlan = pl; }
+                continue;
+              }
+              const isSpec = pl.move.category === '特';
+              const r = calcDamage(level, pl.move, atkP, abA, defP, abB, {
+                weather: $('weather').value, terrain: $('terrain').value,
+                atkStage: pl.atkStage, defStage: pl.defStage,
+                atkStat: isSpec ? atkStats.spa : atkStats.atk,
+                defStat: isSpec ? defStats.spd : defStats.def,
+                overridePower: Math.round((pl.move.power || 0) * (vAtk.itemMult || 1)),
+                rule: { ...rule, itemEffect: 'none' }
+              });
+              const avg = (r.min + r.max) * 0.5;
+              if (avg <= 0) continue;
+              const setup = pl.kind === 'combo' ? 1 : 0;
+              const turns = setup + Math.ceil(targetHp / avg) - (pl.sustain + (vAtk.sustain || 0)) * 0.4;
+              if (turns < bestTurns) { bestTurns = turns; bestPlan = pl; }
+            }
+            return { turns: bestTurns, plan: bestPlan };
+          };
+
+          const resA = scoreSide(pA, abilA, plansA, pB, abilB, hpB, vA, vB, { atk: atkBaseA, spa: spaBaseA }, { def: defBaseB, spd: spdBaseB });
+          const resB = scoreSide(pB, abilB, plansB, pA, abilA, hpA, vB, vA, { atk: atkBaseB, spa: spaBaseB }, { def: defBaseA, spd: spdBaseA });
+
+          let pairScore = 0;
+          let reason = '互角';
+          if (resA.turns < resB.turns) { pairScore = 1; reason = resB.plan?.label || '火力優位'; }
+          else if (resB.turns < resA.turns) { pairScore = -1; reason = `${vB.label} (${resB.plan?.label || '変化/火力'})`; }
+          else if (speA > speB) { pairScore = 0.6; reason = 'S優位'; }
+          else if (speB > speA) { pairScore = -0.6; reason = `${vB.label} S優位`; }
+
+          sumScore += pairScore;
+          pairCount += 1;
+          if (pairScore < 0) reasonCounts.set(reason, (reasonCounts.get(reason) || 0) + 1);
+        }
+      }
+
+      const avgScore = pairCount ? sumScore / pairCount : 0;
+      const topReason = Array.from(reasonCounts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] || '互角';
+      return { score: avgScore, reason: topReason, pairCount };
+    }
+
+    // --- Tabs ---
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        $('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // --- 1v1 UI ---
+    function getHeaderFilteredPokemon() {
+      const reg = $('regFilter').value;
+      const list = dataset.pokemon.filter((p) => !reg || (p.regions || []).includes(reg));
+      return list.length ? list : dataset.pokemon;
+    }
+
+    function syncSide(side, resetStats = false) {
+      const poke = dataset.pokemon.find((p) => String(p.id) === $(`${side}Poke`).value);
+      if (!poke) return;
+      const abilIds = (poke.abilities || []).filter((id) => abilityMap.has(id));
+      $(`${side}Abil`).innerHTML = (abilIds.length ? abilIds.map((id) => abilityMap.get(id)) : Array.from(abilityMap.values()))
+        .map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
+
+      if (side === 'atk') {
+        const moves = (poke.moves || []).map((id) => moveMap.get(id)).filter((m) => m && m.category !== '変');
+        $('atkMove').innerHTML = moves.map((m) => `<option value="${m.id}">${m.name} (${m.type}/${m.category} ${m.power ?? '-'})</option>`).join('');
+        const first = moves[0];
+        if (first) $('atkPower').value = first.power ?? '';
+        if (resetStats) $('atkStat').value = calcStat50(first?.category === '特' ? poke.stats?.spa : poke.stats?.atk);
+        $('atkMeta').textContent = `種族値: ${poke.stats ? Object.values(poke.stats).join('-') : '-'}`;
+      } else {
+        if (resetStats) {
+          $('defHp').value = calcStat50(poke.stats?.hp, true);
+          $('defStat').value = calcStat50(poke.stats?.def);
+        }
+        $('defMeta').textContent = `種族値: ${poke.stats ? Object.values(poke.stats).join('-') : '-'}`;
+      }
+      render1v1();
+    }
+
+    function render1v1() {
+      const atkPoke = dataset.pokemon.find((p) => String(p.id) === $('atkPoke').value);
+      const defPoke = dataset.pokemon.find((p) => String(p.id) === $('defPoke').value);
+      const move = moveMap.get(Number($('atkMove').value));
+      if (!atkPoke || !defPoke || !move) return;
+
+      const level = Math.max(1, Math.min(100, Number($('level').value) || 50));
+      const hp = Math.max(1, Number($('defHp').value) || 1);
+      const overridePower = $('atkPower').value === '' ? null : Number($('atkPower').value);
+      const res = calcDamage(level, move, atkPoke, $('atkAbil').value, defPoke, $('defAbil').value, {
+        atkStat: Number($('atkStat').value) || 100, atkStage: Number($('atkStage').value) || 0,
+        defStat: Number($('defStat').value) || 100, defStage: Number($('defStage').value) || 0,
+        isCrit: $('atkCrit').checked, isBurn: $('atkBurn').checked,
+        weather: $('weather').value, terrain: $('terrain').value, defFullHp: $('defFullHp').checked, overridePower
+      });
+
+      $('dmgRange').textContent = res.immune ? '0 (無効)' : `${res.min} 〜 ${res.max}`;
+      $('dmgPct').textContent = res.immune ? '0.0%' : `${((res.min / hp) * 100).toFixed(1)}% 〜 ${((res.max / hp) * 100).toFixed(1)}%`;
+      $('koInfo').textContent = res.immune ? '倒せない' : (res.min >= hp ? '確定1発' : res.max >= hp ? '乱数1発' : `${Math.ceil(hp / res.max)}〜${Math.ceil(hp / res.min)}発`);
+      $('multInfo').textContent = `${res.typeInfo.mult}x`;
+      $('detailText').textContent = `${move.name} (${move.type}/${move.category}) → ${defPoke.name} (基本 ${res.typeInfo.base}x${res.typeInfo.rule != null ? `, 特性補正 ${res.typeInfo.rule}` : ''}) — ${move.description || ''}`;
+
+      const rows = (atkPoke.moves || []).map((id) => moveMap.get(id)).filter((m) => m && m.category !== '変').map((m) => {
+        const r = calcDamage(level, m, atkPoke, $('atkAbil').value, defPoke, $('defAbil').value, {
+          weather: $('weather').value, terrain: $('terrain').value, defFullHp: $('defFullHp').checked
+        });
+        return `<tr class="clickable" data-move-id="${m.id}">
+          <td>${m.name}</td><td>${m.type}</td><td>${m.category}</td><td>${m.power ?? '-'}</td><td>${m.accuracy ?? '-'}</td>
+          <td>${r.typeInfo.mult}x</td><td>${r.immune ? '無効' : `${r.min}〜${r.max}`}</td>
+        </tr>`;
+      });
+      $('moveTableBody').innerHTML = rows.join('') || '<tr><td colspan="7">技なし</td></tr>';
+    }
+
+    // --- Party ---
+    function ensurePartySlots() {
+      const pool = getHeaderFilteredPokemon();
+      if (!partyState.slots || partyState.slots.length !== 6) {
+        partyState.slots = Array.from({ length: 6 }, (_, i) => {
+          const p = pool[i % Math.max(1, pool.length)];
+          return { pokemonId: p ? p.id : null, abilityId: p?.abilities?.[0] ?? null, moves: p ? getMovesForPokemon(p, 'coverage') : [] };
+        });
+      }
+    }
+
+    function renderPartyGrid() {
+      ensurePartySlots();
+      const pool = getHeaderFilteredPokemon();
+      const pokeOpts = pool.map((p) => `<option value="${p.id}">${p.name} (${(p.types || []).join('/')})</option>`).join('');
+
+      $('partyGrid').innerHTML = partyState.slots.map((slot, idx) => {
+        const poke = dataset.pokemon.find((p) => p.id === slot.pokemonId) || pool[0];
+        if (poke) slot.pokemonId = poke.id;
+        const abilIds = (poke?.abilities || []).filter((id) => abilityMap.has(id));
+        const abilOpts = (abilIds.length ? abilIds.map((id) => abilityMap.get(id)) : Array.from(abilityMap.values()))
+          .map((a) => `<option value="${a.id}" ${a.id === slot.abilityId ? 'selected' : ''}>${a.name}</option>`).join('');
+        const moves = (poke?.moves || []).map((id) => moveMap.get(id)).filter(Boolean);
+        const moveSelects = [0, 1, 2, 3].map((mi) => {
+          const cur = slot.moves?.[mi] ?? '';
+          const opts = `<option value="">-- 技${mi + 1} --</option>` + moves
+            .map((m) => `<option value="${m.id}" ${m.id === cur ? 'selected' : ''}>${m.name} (${m.type}/${m.category} ${m.power ?? '-'})</option>`).join('');
+          return `<select data-slot="${idx}" data-move-idx="${mi}">${opts}</select>`;
+        }).join('');
+
+        return `<section class="panel">
+          <h3>枠 ${idx + 1}</h3>
+          <div class="row"><label>ポケモン</label><select data-slot="${idx}" class="slot-poke">${pokeOpts}</select></div>
+          <div class="row"><label>特性</label><select data-slot="${idx}" class="slot-abil">${abilOpts}</select></div>
+          <div class="moves-4">${moveSelects}</div>
+        </section>`;
+      }).join('');
+
+      document.querySelectorAll('.slot-poke').forEach((sel) => {
+        const idx = Number(sel.dataset.slot);
+        sel.value = partyState.slots[idx].pokemonId;
+        sel.addEventListener('change', () => {
+          const poke = dataset.pokemon.find((p) => p.id === Number(sel.value));
+          partyState.slots[idx].pokemonId = poke.id;
+          partyState.slots[idx].abilityId = poke.abilities?.[0] ?? null;
+          partyState.slots[idx].moves = getMovesForPokemon(poke, 'coverage');
+          renderPartyGrid();
+        });
+      });
+      document.querySelectorAll('.slot-abil').forEach((sel) => {
+        sel.addEventListener('change', () => { partyState.slots[Number(sel.dataset.slot)].abilityId = Number(sel.value); });
+      });
+      document.querySelectorAll('[data-move-idx]').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          partyState.slots[Number(sel.dataset.slot)].moves[Number(sel.dataset.moveIdx)] = sel.value ? Number(sel.value) : null;
+        });
+      });
+    }
+
+    // --- Meta Filters & Combinations ---
+    function getSelectedMetaRegulations() {
+      return Array.from(document.querySelectorAll('#metaRegChecks input[type="checkbox"]:checked')).map((el) => el.value);
+    }
+
+    function renderPartySlotChecks() {
+      ensurePartySlots();
+      const box = $('partySlotChecks');
+      if (!box) return;
+      box.innerHTML = partyState.slots.map((slot, idx) => {
+        const poke = dataset.pokemon.find((p) => p.id === slot.pokemonId);
+        const label = poke ? `${idx + 1}. ${poke.name}` : `枠 ${idx + 1}`;
+        return `<label class="chip" style="cursor:pointer;"><input type="checkbox" class="party-slot-cb" value="${idx}" checked /> ${label}</label>`;
+      }).join('');
+    }
+
+    function getSelectedPartySlotIndices() {
+      const checked = Array.from(document.querySelectorAll('#partySlotChecks input[type="checkbox"]:checked')).map((el) => Number(el.value));
+      return checked.length ? checked : [0, 1, 2, 3, 4, 5];
+    }
+
+    function buildPartyEntries(oppMoveMode) {
+      ensurePartySlots();
+      const selectedIndices = getSelectedPartySlotIndices();
+      const moveMode = $('partyMoveMode')?.value || 'registered';
+      const abilMode = $('partyAbilMode')?.value || 'registered';
+
+      return selectedIndices
+        .map((idx) => {
+          const s = partyState.slots[idx];
+          if (!s) return null;
+          const poke = dataset.pokemon.find((p) => p.id === s.pokemonId) || dataset.pokemon[0];
+          if (!poke) return null;
+
+          let abil = s.abilityId;
+          if (abilMode === 'first') abil = poke.abilities?.[0] ?? null;
+          else if (abilMode === 'none') abil = null;
+
+          const regMoves = (s.moves || []).filter((id) => id != null && moveMap.has(Number(id))).map(Number);
+          let moves;
+          if (moveMode === 'registeredOnly') {
+            moves = regMoves;
+          } else if (moveMode === 'registered') {
+            const fallback = getMovesForPokemon(poke, 'coverage');
+            moves = [...new Set([...regMoves, ...fallback])].slice(0, 4);
+          } else {
+            moves = getMovesForPokemon(poke, moveMode);
+          }
+
+          return { slotIndex: idx, poke, abil, moves };
+        })
+        .filter(Boolean);
+    }
+
+    function renderMetaRegulationChecks() {
+      const box = $('metaRegChecks');
+      const regs = dataset.regulations || [];
+      if (!regs.length) {
+        box.innerHTML = '<span class="meta">レギュレーション定義なし（全ポケモン対象）</span>';
+        return;
+      }
+      box.innerHTML = regs.map((r) => `<label class="chip" style="cursor:pointer;"><input type="checkbox" value="${r.id}" checked /> ${r.n || r.id}</label>`).join('');
+      box.querySelectorAll('input[type="checkbox"]').forEach((cb) => cb.addEventListener('change', updateComboEstimate));
+    }
+
+    function getMetaTargetPool() {
+      const selectedRegs = getSelectedMetaRegulations();
+      const matchMode = $('regMatchMode')?.value || 'or';
+      const typeFilter = $('metaTypeFilter')?.value || '';
+      const minBst = Number($('minBst')?.value ?? 0);
+      const maxBst = Number($('maxBst')?.value ?? 900);
+      const excludeZero = $('excludeZeroStats')?.checked ?? true;
+      const requireStatus = $('requireStatusMove')?.checked ?? false;
+
+      return (dataset.pokemon || []).filter((p) => {
+        const regs = p.regions || [];
+        if (selectedRegs.length > 0) {
+          if (!regs.length) return false;
+          const ok = matchMode === 'and'
+            ? selectedRegs.every((r) => regs.includes(r))
+            : selectedRegs.some((r) => regs.includes(r));
+          if (!ok) return false;
+        }
+        if (typeFilter && !(p.types || []).includes(typeFilter)) return false;
+        const st = p.stats;
+        const hasMissing = !st || [st.hp, st.atk, st.def, st.spa, st.spd, st.spe].some((v) => v == null);
+        if (excludeZero && hasMissing) return false;
+        const bst = calcBst(p);
+        if (bst < minBst || bst > maxBst) return false;
+        if (requireStatus && !(p.moves || []).some((id) => moveMap.get(id)?.category === '変')) return false;
+        const rule = regOption && regOption !== '__SELECTED__' && regOption !== '__ALL__'
+          ? (regRulesState[regOption] || regRulesState.all)
+          : getActiveRegRule(regOption);
+        if (isMegaPokemon(p) && (rule.mega === 'banned' || rule.item === 'no_mega_stone')) return false;
+        return true;
+      });
+    }
+
+    function nCr(n, r) {
+      if (r < 0 || r > n) return 0;
+      if (r === 0 || r === n) return 1;
+      const k = Math.min(r, n - r);
+      let num = 1, den = 1;
+      for (let i = 0; i < k; i++) {
+        num *= (n - i);
+        den *= (i + 1);
+        if (num > 1e15) return Infinity;
+      }
+      return Math.round(num / den);
+    }
+
+    function syncBruteModeInputs(totalComb) {
+      const isBrute = $('comboMode')?.value === 'brute';
+      const simEl = $('simPartyCount');
+      const capEl = $('bruteCap');
+      if (!simEl || !capEl) return;
+
+      if (isBrute) {
+        if (Number.isFinite(totalComb) && totalComb > 0) {
+          simEl.value = String(totalComb);
+          capEl.value = String(totalComb);
+        } else {
+          simEl.value = '1000000000';
+          capEl.value = '1000000000';
+        }
+        simEl.disabled = true;
+        capEl.disabled = true;
+        simEl.title = '総当たりモード中は最大パターン数に自動設定されます';
+        capEl.title = '総当たりモード中は最大パターン数に自動設定されます';
+      } else {
+        simEl.disabled = false;
+        capEl.disabled = false;
+        simEl.title = '';
+        capEl.title = '';
+      }
+    }
+
+    function updateComboEstimate() {
+      const pool = getMetaTargetPool();
+      const k = Math.min(6, Number($('pickCount')?.value || 6));
+      const mode = $('comboMode')?.value || 'sample';
+      const totalComb = nCr(pool.length, k);
+      syncBruteModeInputs(totalComb);
+      const combText = Number.isFinite(totalComb) ? totalComb.toLocaleString() : '非常に多数';
+      const autoNote = mode === 'brute' ? '（対戦数・上限を自動同期）' : '';
+      $('comboEstimate').textContent =
+        `対象プール: ${pool.length}体 / ${k}体組み合わせ総数 (nCk): ${combText} / モード: ${mode === 'brute' ? '総当たり' : 'サンプリング'}${autoNote}`;
+    }
+
+    function* combinations(arr, k) {
+      const n = arr.length;
+      if (k > n || k <= 0) return;
+      const idx = Array.from({ length: k }, (_, i) => i);
+      while (true) {
+        yield idx.map((i) => arr[i]);
+        let p = k - 1;
+        while (p >= 0 && idx[p] === n - k + p) p--;
+        if (p < 0) return;
+        idx[p]++;
+        for (let j = p + 1; j < k; j++) idx[j] = idx[j - 1] + 1;
+      }
+    }
+
+    function buildAnalysisCacheKey(pool, level, mode, comboMode, pickCount) {
+      const regs = getSelectedMetaRegulations().sort().join(',');
+      const slots = getSelectedPartySlotIndices().join('-');
+      return ANALYSIS_PREFIX + [
+        regs || 'ALL', $('regMatchMode').value, $('metaTypeFilter').value || 'ANY',
+        `${$('minBst').value}-${$('maxBst').value}`, $('requireStatusMove').checked ? 'ST1' : 'ST0',
+        `P${slots}`, `PM${$('partyMoveMode')?.value || 'registered'}`, `PA${$('partyAbilMode')?.value || 'registered'}`,
+        `PH${$('partyHpMode')?.value || 'full'}`, `WT${$('weakMultThreshold')?.value || '2'}`,
+        `EV${$('evSpreadMode')?.value || 'single'}`, `IT${$('itemPatternMode')?.value || 'rule'}`, `SC${$('perPokeSpreadCap')?.value || '12'}`,
+        `L${level}`, `M${mode}`, `C${comboMode}`, `K${pickCount}`, `N${pool.length}`
+      ].join('|');
+    }
+
+    async function runMetaAnalysis() {
+      ensurePartySlots();
+      const pool = getMetaTargetPool();
+      if (pool.length < 2) {
+        $('analysisStatus').textContent = '対象プールが少なすぎます（2体以上必要）。';
+        return;
+      }
+
+      cancelRequested = false;
+      $('runAnalysisBtn').disabled = true;
+      $('cancelAnalysisBtn').disabled = false;
+
+      const level = Math.max(1, Math.min(100, Number($('level').value) || 50));
+      const mode = $('oppSetMode').value;
+      const includeStatus = mode === 'allWithStatus';
+      const comboMode = $('comboMode').value;
+      const pickCount = Math.min(6, Number($('pickCount').value) || 6);
+      const totalComb = nCr(pool.length, Math.min(pickCount, pool.length));
+      const simCount = comboMode === 'brute'
+        ? (Number.isFinite(totalComb) && totalComb > 0 ? totalComb : Infinity)
+        : Math.max(1, Number($('simPartyCount').value) || 800);
+      const bruteCap = comboMode === 'brute'
+        ? (Number.isFinite(totalComb) && totalComb > 0 ? totalComb : Infinity)
+        : Math.max(1, Number($('bruteCap').value) || 50000);
+      syncBruteModeInputs(totalComb);
+
+      const partyEntries = buildPartyEntries(mode);
+      if (!partyEntries.length) {
+        $('analysisStatus').textContent = '解析対象の自パーティ枠がありません。';
+        $('runAnalysisBtn').disabled = false;
+        $('cancelAnalysisBtn').disabled = true;
+        return;
+      }
+      const isFullHp = ($('partyHpMode')?.value || 'full') === 'full';
+      const weakThreshold = Number($('weakMultThreshold')?.value || 2);
+
+      const weakCounts = Object.fromEntries(ALL_TYPES.map((t) => [t, 0]));
+      for (const e of partyEntries) {
+        for (const t of ALL_TYPES) {
+          if (calcAbilityTypeMult(t, e.poke.types, e.abil, isFullHp).mult >= weakThreshold) weakCounts[t] += 1;
+        }
+      }
+      const topWeakTypes = Object.entries(weakCounts).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+      let total1v1 = 0, win1v1 = 0;
+      const oppStats = new Map();
+      const activeRule = getActiveRegRule();
+      const oppMoveCache = new Map(pool.map((p) => [p.id, getMovesForPokemon(p, mode)]));
+      const oppVarCache = new Map(pool.map((p) => [p.id, getPokeSpreadVariants(p, activeRule)]));
+      const partyVarCache = new Map(partyEntries.map((e) => [e.slotIndex, getPokeSpreadVariants(e.poke, activeRule)]));
+
+      for (let i = 0; i < pool.length; i++) {
+        if (cancelRequested) break;
+        const opp = pool[i];
+        const oppMoves = oppMoveCache.get(opp.id);
+        let oppLossesForParty = 0;
+        const reasonCounts = new Map();
+
+        for (const mine of partyEntries) {
+          const r = evaluate1v1WithStatus(mine.poke, mine.abil, mine.moves, opp, opp.abilities?.[0] ?? null, oppMoves, level, includeStatus, {
+            rule: activeRule, varsA: partyVarCache.get(mine.slotIndex), varsB: oppVarCache.get(opp.id)
+          });
+          total1v1 += 1;
+          if (r.score > 0) win1v1 += 1;
+          else if (r.score < 0) {
+            oppLossesForParty += 1;
+            reasonCounts.set(r.reason, (reasonCounts.get(r.reason) || 0) + 1);
+          }
+        }
+        const topReason = Array.from(reasonCounts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] || '火力/タイプ優位';
+        oppStats.set(opp.id, { poke: opp, oppLossesForParty, lossRate: oppLossesForParty / partyEntries.length, topReason });
+
+        if (i % 15 === 0) {
+          $('analysisProgress').style.width = `${Math.round((i / pool.length) * 45)}%`;
+          $('analysisStatus').textContent = `1v1総当たり中 (${mode})... ${i}/${pool.length}`;
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+
+      let partyWins = 0, gamesRun = 0;
+      const pairStats = new Map();
+      const mineSubset = partyEntries.slice(0, Math.min(pickCount, partyEntries.length));
+
+      const iter = comboMode === 'brute'
+        ? combinations(pool, Math.min(pickCount, pool.length))
+        : (function* () {
+            for (let s = 0; s < simCount; s++) {
+              const chosen = [], used = new Set();
+              while (chosen.length < Math.min(pickCount, pool.length)) {
+                const r = Math.floor(Math.random() * pool.length);
+                if (!used.has(r)) { used.add(r); chosen.push(pool[r]); }
+              }
+              yield chosen;
+            }
+          })();
+
+      for (const chosen of iter) {
+        if (cancelRequested || gamesRun >= bruteCap) break;
+        let matchScore = 0;
+        for (const mine of mineSubset) {
+          let sub = 0;
+          for (const opp of chosen) {
+            sub += evaluate1v1WithStatus(mine.poke, mine.abil, mine.moves, opp, opp.abilities?.[0] ?? null, oppMoveCache.get(opp.id), level, includeStatus, {
+              rule: activeRule, varsA: partyVarCache.get(mine.slotIndex), varsB: oppVarCache.get(opp.id)
+            }).score;
+          }
+          matchScore += sub / chosen.length;
+        }
+        const partyLost = matchScore < 0;
+        if (!partyLost) partyWins += 1;
+        gamesRun += 1;
+
+        for (let a = 0; a < chosen.length; a++) {
+          for (let b = a + 1; b < chosen.length; b++) {
+            const ids = [chosen[a].id, chosen[b].id].sort((x, y) => x - y);
+            const key = ids.join('-');
+            const cur = pairStats.get(key) || { names: `${chosen[a].name} + ${chosen[b].name}`, games: 0, partyLosses: 0 };
+            cur.games += 1;
+            if (partyLost) cur.partyLosses += 1;
+            pairStats.set(key, cur);
+          }
+        }
+
+        if (gamesRun % 250 === 0) {
+          const denom = comboMode === 'brute' ? bruteCap : simCount;
+          const pct = Number.isFinite(denom) && denom > 0
+            ? Math.min(99, 45 + Math.round((gamesRun / denom) * 55))
+            : 70;
+          $('analysisProgress').style.width = `${pct}%`;
+          const denomLabel = Number.isFinite(denom) ? denom.toLocaleString() : '∞';
+          $('analysisStatus').textContent = `${comboMode === 'brute' ? '総当たり' : 'サンプリング'}対戦中... ${gamesRun.toLocaleString()}/${denomLabel}戦`;
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+
+      const summary = {
+        pWinRate: gamesRun ? ((partyWins / gamesRun) * 100).toFixed(1) : '0.0',
+        v1WinRate: total1v1 ? ((win1v1 / total1v1) * 100).toFixed(1) : '0.0',
+        avgWeak: (topWeakTypes.reduce((sum, [, c]) => sum + c, 0) / partyEntries.length).toFixed(2),
+        poolCount: pool.length,
+        partySize: partyEntries.length,
+        gamesRun,
+        comboMode,
+        mode,
+        weaknesses: topWeakTypes,
+        losingPokes: Array.from(oppStats.values()).sort((a, b) => b.lossRate - a.lossRate).slice(0, 15).map((r) => ({
+          name: r.poke.name, types: r.poke.types, lossRate: r.lossRate, oppLossesForParty: r.oppLossesForParty, topReason: r.topReason
+        })),
+        losingPairs: Array.from(pairStats.values()).filter((p) => p.games >= 3).map((p) => ({ ...p, lossRate: p.partyLosses / p.games })).sort((a, b) => b.lossRate - a.lossRate).slice(0, 15)
+      };
+
+      const cacheKey = buildAnalysisCacheKey(pool, level, mode, comboMode, pickCount);
+      await idbSet('analysisCache', cacheKey, summary).catch(() => {});
+      renderMetaSummary(summary, cancelRequested ? '中断（途中集計）' : '完了');
+
+      $('analysisProgress').style.width = '100%';
+      $('runAnalysisBtn').disabled = false;
+      $('cancelAnalysisBtn').disabled = true;
+    }
+
+    let latestOptimalParty = null;
+
+    function getPoolForRegulationOption(regOption) {
+      const basePool = getMetaTargetPool();
+      if (regOption === '__SELECTED__') return basePool;
+      const excludeZero = $('excludeZeroStats')?.checked ?? true;
+      const minBst = Number($('minBst')?.value ?? 0);
+      const maxBst = Number($('maxBst')?.value ?? 900);
+      const requireStatus = $('requireStatusMove')?.checked ?? false;
+
+      return (dataset.pokemon || []).filter((p) => {
+        if (regOption !== '__ALL__' && !(p.regions || []).includes(regOption)) return false;
+        const st = p.stats;
+        const hasMissing = !st || [st.hp, st.atk, st.def, st.spa, st.spd, st.spe].some((v) => v == null);
+        if (excludeZero && hasMissing) return false;
+        const bst = calcBst(p);
+        if (bst < minBst || bst > maxBst) return false;
+        if (requireStatus && !(p.moves || []).some((id) => moveMap.get(id)?.category === '変')) return false;
+        return true;
+      });
+    }
+
+    function scorePartyAgainstOpponents(entries, opponents, oppMoveMap, level, includeStatus, weakThreshold, isFullHp, uniqueTypes) {
+      if (!entries.length || !opponents.length) return { score: 0, winRate: 0, avgWeak: 0, coverage: 0 };
+      let wins = 0;
+      let total = 0;
+      const oppCovered = new Set();
+
+      for (const opp of opponents) {
+        const oppMoves = oppMoveMap.get(opp.id) || [];
+        const oppAbil = opp.abilities?.[0] ?? null;
+        let bestForOpp = -Infinity;
+        for (const mine of entries) {
+          const r = evaluate1v1WithStatus(mine.poke, mine.abil, mine.moves, opp, oppAbil, oppMoves, level, includeStatus);
+          if (r.score > bestForOpp) bestForOpp = r.score;
+          total += 1;
+          if (r.score > 0) wins += 1;
+        }
+        if (bestForOpp > 0) oppCovered.add(opp.id);
+      }
+
+      const weakCounts = Object.fromEntries(ALL_TYPES.map((t) => [t, 0]));
+      for (const e of entries) {
+        for (const t of ALL_TYPES) {
+          if (calcAbilityTypeMult(t, e.poke.types, e.abil, isFullHp).mult >= weakThreshold) weakCounts[t] += 1;
+        }
+      }
+      const avgWeak = Object.values(weakCounts).reduce((a, b) => a + b, 0) / entries.length;
+      const winRate = total ? (wins / total) * 100 : 0;
+      const coverage = (oppCovered.size / opponents.length) * 100;
+
+      let typePenalty = 0;
+      if (uniqueTypes) {
+        const seen = new Set();
+        for (const e of entries) {
+          for (const t of (e.poke.types || [])) {
+            if (seen.has(t)) typePenalty += 2.5;
+            seen.add(t);
+          }
+        }
+      }
+
+      const score = winRate * 0.65 + coverage * 0.35 - avgWeak * 4.5 - typePenalty;
+      return { score, winRate, avgWeak, coverage, weakCounts };
+    }
+
+    async function findOptimalPartyForReg(regOption, regLabel) {
+      const pool = getPoolForRegulationOption(regOption);
+      if (pool.length < 3) {
+        return { regOption, regLabel, error: `対象プール不足 (${pool.length}体)` };
+      }
+
+      const partySize = Math.min(6, Math.max(3, Number($('optPartySize')?.value || 6)));
+      const searchMode = $('optSearchMode')?.value || 'beam';
+      const poolLimit = Math.min(pool.length, Math.max(partySize + 2, Number($('optPoolLimit')?.value || 48)));
+      const oppSampleCount = Math.min(pool.length, Math.max(12, Number($('optOppSample')?.value || 120)));
+      const uniqueTypes = Boolean($('optUniqueTypes')?.checked);
+      const level = Math.max(1, Math.min(100, Number($('level').value) || 50));
+      const oppMode = $('oppSetMode').value;
+      const includeStatus = oppMode === 'allWithStatus';
+      const isFullHp = ($('partyHpMode')?.value || 'full') === 'full';
+      const weakThreshold = Number($('weakMultThreshold')?.value || 2);
+      const abilMode = $('partyAbilMode')?.value || 'registered';
+      const moveMode = $('partyMoveMode')?.value || 'registered';
+      const activeRule = getActiveRegRule(regOption);
+
+      const oppMoveMap = new Map(pool.map((p) => [p.id, getMovesForPokemon(p, oppMode)]));
+      const sortedByBst = [...pool].sort((a, b) => calcBst(b) - calcBst(a));
+      const candidates = sortedByBst.slice(0, poolLimit);
+
+      const sampleOpponents = [];
+      const step = Math.max(1, Math.floor(pool.length / oppSampleCount));
+      for (let i = 0; i < pool.length && sampleOpponents.length < oppSampleCount; i += step) {
+        sampleOpponents.push(pool[i]);
+      }
+
+      const toEntry = (p) => {
+        let abil = p.abilities?.[0] ?? null;
+        if (abilMode === 'none') abil = null;
+        const moves = moveMode === 'registeredOnly'
+          ? (p.moves || []).slice(0, 4)
+          : getMovesForPokemon(p, moveMode === 'registered' ? 'coverage' : moveMode);
+        return { poke: p, abil, moves };
+      };
+
+      let bestTeam = [];
+      let bestEval = null;
+
+      if (searchMode === 'greedy') {
+        const usedIds = new Set();
+        for (let s = 0; s < partySize; s++) {
+          let bestCand = null;
+          let bestRes = null;
+          for (const c of candidates) {
+            if (usedIds.has(c.id)) continue;
+            const trial = [...bestTeam, toEntry(c)];
+            const res = scorePartyAgainstOpponents(trial, sampleOpponents, oppMoveMap, level, includeStatus, weakThreshold, isFullHp, uniqueTypes);
+            if (!bestRes || res.score > bestRes.score) {
+              bestRes = res;
+              bestCand = c;
+            }
+          }
+          if (bestCand) {
+            usedIds.add(bestCand.id);
+            bestTeam.push(toEntry(bestCand));
+            bestEval = bestRes;
+          }
+        }
+      } else if (searchMode === 'random') {
+        for (let iter = 0; iter < 180; iter++) {
+          const used = new Set();
+          const team = [];
+          while (team.length < partySize && used.size < candidates.length) {
+            const p = candidates[Math.floor(Math.random() * candidates.length)];
+            if (used.has(p.id)) continue;
+            used.add(p.id);
+            team.push(toEntry(p));
+          }
+          const res = scorePartyAgainstOpponents(team, sampleOpponents, oppMoveMap, level, includeStatus, weakThreshold, isFullHp, uniqueTypes);
+          if (!bestEval || res.score > bestEval.score) {
+            bestEval = res;
+            bestTeam = team;
+          }
+        }
+      } else {
+        const beamWidth = 10;
+        let beam = [{ ids: new Set(), entries: [], eval: null }];
+        for (let s = 0; s < partySize; s++) {
+          const nextBeam = [];
+          for (const state of beam) {
+            const slice = candidates.slice(0, Math.min(candidates.length, 32));
+            for (const c of slice) {
+              if (state.ids.has(c.id)) continue;
+              const nextIds = new Set(state.ids);
+              nextIds.add(c.id);
+              const candidateEntry = toEntry(c);
+              if (isMegaPokemon(c) && (activeRule.mega === 'banned' || activeRule.item === 'no_mega_stone')) continue;
+              if (isMegaPokemon(c) && state.entries.some((x) => isMegaPokemon(x.poke))) continue;
+              const nextEntries = [...state.entries, candidateEntry];
+              const res = scorePartyAgainstOpponents(nextEntries, sampleOpponents, oppMoveMap, level, includeStatus, weakThreshold, isFullHp, uniqueTypes);
+              nextBeam.push({ ids: nextIds, entries: nextEntries, eval: res });
+            }
+          }
+          nextBeam.sort((a, b) => b.eval.score - a.eval.score);
+          beam = nextBeam.slice(0, beamWidth);
+          if (s % 2 === 0) await new Promise((r) => setTimeout(r, 0));
+        }
+        bestTeam = beam[0]?.entries || [];
+        bestEval = beam[0]?.eval || null;
+      }
+
+      const topWeak = Object.entries(bestEval?.weakCounts || {})
+        .filter(([, c]) => c > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4);
+
+      return {
+        regOption,
+        regLabel,
+        poolCount: pool.length,
+        partySize: bestTeam.length,
+        winRate: bestEval ? bestEval.winRate.toFixed(1) : '0.0',
+        coverage: bestEval ? bestEval.coverage.toFixed(1) : '0.0',
+        avgWeak: bestEval ? bestEval.avgWeak.toFixed(2) : '0.00',
+        topWeak,
+        ruleSummary: `${activeRule.regId} (${activeRule.mega}/${activeRule.item})`,
+        slots: bestTeam.map((e) => {
+          const itemKey = getAssignedItemKey(e.poke, activeRule);
+          return {
+            pokemonId: e.poke.id,
+            name: e.poke.name,
+            types: e.poke.types,
+            abilityId: e.abil,
+            itemKey,
+            itemLabel: ITEM_PRESETS[itemKey]?.label || 'なし',
+            moves: e.moves
+          };
+        })
+      };
+    }
+
+    let latestOptimalResults = [];
+
+    function formatOptimalResultsText(results, fmt) {
+      if (fmt === 'json') return JSON.stringify(results, null, 2);
+      if (fmt === 'markdown') {
+        return results.map((r) => {
+          if (r.error) return `- **${r.regLabel}**: ${r.error}`;
+          const members = r.slots.map((s) => `${s.name} (${(s.types || []).join('/')} @ ${s.itemLabel || 'なし'})`).join(', ');
+          return `### ${r.regLabel} — 勝率 ${r.winRate}% / カバー率 ${r.coverage}% / 平均弱点 ${r.avgWeak}\n- 構成: ${members}`;
+        }).join('\n\n');
+      }
+      return results.map((r) => r.error ? `${r.regLabel}: ${r.error}` : `${r.regLabel}: ${r.slots.map((s) => `${s.name}@${s.itemLabel}`).join(' / ')} (${r.winRate}%)`).join('\n');
+    }
+
+    function renderOptimalPartyCards(results) {
+      const box = $('optPartyResult');
+      if (!box) return;
+      latestOptimalResults = results || [];
+      if (!results.length) {
+        box.innerHTML = '<div class="meta">結果なし</div>';
+        return;
+      }
+      latestOptimalParty = results[0];
+      $('applyOptPartyBtn').disabled = !latestOptimalParty?.slots?.length;
+
+      const fmt = $('optOutputFormat')?.value || 'cards';
+      if (fmt === 'json' || fmt === 'markdown') {
+        const escaped = formatOptimalResultsText(results, fmt).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        box.innerHTML = `<pre>${escaped}</pre>`;
+        return;
+      }
+      if (fmt === 'table') {
+        const rows = results.map((r, idx) => {
+          if (r.error) return `<tr><td>${r.regLabel}</td><td colspan="4" class="meta">${r.error}</td></tr>`;
+          const members = r.slots.map((s) => `${s.name}@${s.itemLabel || 'なし'}`).join(', ');
+          return `<tr class="clickable" data-opt-idx="${idx}"><td><strong>${r.regLabel}</strong></td><td>${r.winRate}%</td><td>${r.coverage}%</td><td>${r.avgWeak}</td><td>${members}</td></tr>`;
+        }).join('');
+        box.innerHTML = `<div style="overflow-x:auto;"><table><thead><tr><th>レギュ</th><th>勝率</th><th>カバー</th><th>平均弱点</th><th>構成@持ち物</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      } else {
+        box.innerHTML = results.map((r, idx) => {
+          if (r.error) {
+            return `<div class="panel" style="margin-bottom:0.6rem;"><strong>${r.regLabel}</strong>: <span class="meta">${r.error}</span></div>`;
+          }
+          const chips = r.slots.map((s) => `<span class="chip">${s.name} <span class="meta">(${(s.types || []).join('/')} @ ${s.itemLabel || 'なし'})</span></span>`).join('');
+          const weakText = r.topWeak?.length ? r.topWeak.map(([t, c]) => `${t}:${c}`).join(' / ') : 'なし';
+          return `<div class="panel" style="margin-bottom:0.6rem;cursor:pointer;" data-opt-idx="${idx}">
+            <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;justify-content:space-between;margin-bottom:0.4rem;">
+              <strong>${r.regLabel} <span class="meta">(母集団 ${r.poolCount}体)</span></strong>
+              <span class="meta">仮想1v1勝率 <strong>${r.winRate}%</strong> / カバー率 ${r.coverage}% / 平均弱点 ${r.avgWeak} (主:${weakText})</span>
+            </div>
+            <div class="chips">${chips}</div>
+          </div>`;
+        }).join('');
+      }
+
+      box.querySelectorAll('[data-opt-idx]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const i = Number(el.dataset.optIdx);
+          if (results[i] && !results[i].error) {
+            latestOptimalParty = results[i];
+            $('applyOptPartyBtn').disabled = false;
+            $('optPartyStatus').textContent = `選択中: ${results[i].regLabel} の最適パーティ（勝率 ${results[i].winRate}%） — 「パーティ登録へ反映」で適用できます。`;
+          }
+        });
+      });
+    }
+
+    function renderMetaSummary(summary, prefix = '完了') {
+      $('analysisStatus').textContent = `${prefix} (${summary.comboMode === 'brute' ? '総当たり' : 'サンプリング'} / 技:${summary.mode} / ${summary.gamesRun}戦)`;
+      $('metaPartyWinRate').textContent = `${summary.pWinRate}%`;
+      $('metaPartyWinRate').className = Number(summary.pWinRate) < 50 ? 'bad' : '';
+      $('meta1v1WinRate').textContent = `${summary.v1WinRate}%`;
+      $('metaWeakCount').textContent = summary.avgWeak;
+      $('metaPoolCount').textContent = `${summary.poolCount}体`;
+
+      const pSize = summary.partySize || 6;
+      $('weaknessChips').innerHTML = (summary.weaknesses && summary.weaknesses.length)
+        ? summary.weaknesses.map(([t, c]) => `<span class="chip">${t}タイプ弱点: ${c}/${pSize}体</span>`).join('')
+        : '<span class="chip">顕著な弱点なし</span>';
+
+      $('losingPokeBody').innerHTML = (summary.losingPokes || []).map((row) => `<tr>
+        <td>${row.name} <span class="meta">(${(row.types || []).join('/')})</span></td>
+        <td>${(row.lossRate * 100).toFixed(0)}%</td>
+        <td>${row.oppLossesForParty} / ${pSize}</td>
+        <td class="meta">${row.topReason || '火力/タイプ優位'}</td>
+      </tr>`).join('');
+
+      $('losingPairBody').innerHTML = (summary.losingPairs || []).map((p) => `<tr>
+        <td>${p.names}</td><td>${p.games}</td><td>${(p.lossRate * 100).toFixed(1)}%</td>
+      </tr>`).join('');
+    }
+
+    // --- Dataset Load & Migration ---
+    async function migrateLegacyLocalStorage() {
+      const legacyDs = localStorage.getItem('wmt_dataset_v1');
+      if (legacyDs && !(await idbGet('dataset', DATASET_KEY))) {
+        await idbSet('dataset', DATASET_KEY, JSON.parse(legacyDs));
+        localStorage.removeItem('wmt_dataset_v1');
+      }
+      const legacyParty = localStorage.getItem('wmt_party_v1');
+      if (legacyParty && !(await idbGet('party', PARTY_KEY))) {
+        await idbSet('party', PARTY_KEY, JSON.parse(legacyParty));
+        localStorage.removeItem('wmt_party_v1');
+      }
+    }
+
+    function loadDataset(data, label) {
+      dataset = {
+        pokemon: data.pokemon || [], moves: data.moves || [], abilities: data.abilities || [],
+        regulations: data.regulations || [], abilityMatchups: data.abilityMatchups || {}
+      };
+      moveMap = new Map(dataset.moves.map((m) => [Number(m.id), m]));
+      abilityMap = new Map(dataset.abilities.map((a) => [Number(a.id), a]));
+
+      $('regFilter').innerHTML = '<option value="">全レギュレーション</option>' +
+        dataset.regulations.map((r) => `<option value="${r.id}">${r.n || r.id}</option>`).join('');
+      $('optRegSelect').innerHTML =
+        '<option value="__SELECTED__">選択中レギュ条件</option>' +
+        '<option value="__ALL__">全レギュレーション</option>' +
+        dataset.regulations.map((r) => `<option value="${r.id}">${r.n || r.id}</option>`).join('');
+
+      const pool = getHeaderFilteredPokemon();
+      const opts = pool.map((p) => `<option value="${p.id}">${p.name} (${(p.types || []).join('/')})</option>`).join('');
+      $('atkPoke').innerHTML = opts;
+      $('defPoke').innerHTML = opts;
+      if (pool[1]) $('defPoke').value = pool[1].id;
+
+      $('datasetStatus').textContent = `IndexedDB (${label}): ポケモン ${dataset.pokemon.length} / 技 ${dataset.moves.length} / 特性 ${dataset.abilities.length}`;
+      syncSide('atk', true);
+      syncSide('def', true);
+      renderPartyGrid();
+      renderPartySlotChecks();
+      renderMetaRegulationChecks();
+      updateComboEstimate();
+    }
+
+    // --- Converter Events ---
+    function renderConvertedPreview(ds) {
+      latestConvertedDataset = ds;
+      $('convCountPoke').textContent = ds.pokemon.length;
+      $('convCountMove').textContent = ds.moves.length;
+      $('convCountAbility').textContent = ds.abilities.length;
+      $('convCountReg').textContent = ds.regulations.length;
+      const str = JSON.stringify(ds, null, 2);
+      $('convPreview').textContent = str.slice(0, 12000) + (str.length > 12000 ? '\n...（以下省略）' : '');
+      $('convDownloadBtn').disabled = (ds.pokemon.length + ds.moves.length + ds.abilities.length) === 0;
+      $('convStatus').textContent = ds.warnings?.length ? '注意: ' + ds.warnings.join(' / ') : '変換完了';
+    }
+
+    $('dropzone').addEventListener('click', () => $('convFileInput').click());
+    $('dropzone').addEventListener('dragover', (e) => { e.preventDefault(); $('dropzone').classList.add('dragover'); });
+    $('dropzone').addEventListener('dragleave', () => $('dropzone').classList.remove('dragover'));
+    $('dropzone').addEventListener('drop', async (e) => {
+      e.preventDefault();
+      $('dropzone').classList.remove('dragover');
+      const f = e.dataTransfer.files?.[0];
+      if (!f) return;
+      $('convRawInput').value = await f.text();
+      renderConvertedPreview(parseWmtDataset($('convRawInput').value));
+    });
+    $('convFileInput').addEventListener('change', async () => {
+      const f = $('convFileInput').files?.[0];
+      if (!f) return;
+      $('convRawInput').value = await f.text();
+      renderConvertedPreview(parseWmtDataset($('convRawInput').value));
+    });
+    $('convPreviewBtn').addEventListener('click', () => renderConvertedPreview(parseWmtDataset($('convRawInput').value)));
+    $('convApplyBtn').addEventListener('click', async () => {
+      const ds = latestConvertedDataset || parseWmtDataset($('convRawInput').value);
+      await idbSet('dataset', DATASET_KEY, ds);
+      loadDataset(ds, '変換反映');
+      document.querySelector('[data-tab="calc"]').click();
+    });
+    $('convDownloadBtn').addEventListener('click', () => {
+      if (!latestConvertedDataset) return;
+      const blob = new Blob([JSON.stringify(latestConvertedDataset, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'wmt_dataset.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    $('convClearBtn').addEventListener('click', () => {
+      $('convRawInput').value = '';
+      latestConvertedDataset = null;
+      $('convPreview').textContent = '// 変換結果がここに表示されます';
+      $('convStatus').textContent = '';
+      $('convDownloadBtn').disabled = true;
+    });
+
+    // --- Main Events ---
+    $('jsonInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const parsed = JSON.parse(await file.text());
+      await idbSet('dataset', DATASET_KEY, parsed);
+      loadDataset(parsed, file.name);
+    });
+    $('regFilter').addEventListener('change', () => {
+      if (!dataset.pokemon.length) return;
+      const pool = getHeaderFilteredPokemon();
+      const opts = pool.map((p) => `<option value="${p.id}">${p.name} (${(p.types || []).join('/')})</option>`).join('');
+      $('atkPoke').innerHTML = opts; $('defPoke').innerHTML = opts;
+      syncSide('atk', true); syncSide('def', true); renderPartyGrid();
+    });
+    $('swapBtn').addEventListener('click', () => {
+      const a = $('atkPoke').value; $('atkPoke').value = $('defPoke').value; $('defPoke').value = a;
+      syncSide('atk', true); syncSide('def', true);
+    });
+    $('atkPoke').addEventListener('change', () => syncSide('atk', true));
+    $('defPoke').addEventListener('change', () => syncSide('def', true));
+    $('atkMove').addEventListener('change', () => {
+      const m = moveMap.get(Number($('atkMove').value));
+      if (m) $('atkPower').value = m.power ?? '';
+      render1v1();
+    });
+    ['atkAbil', 'defAbil', 'atkStat', 'atkStage', 'atkPower', 'defHp', 'defStat', 'defStage', 'level', 'weather', 'terrain']
+      .forEach((id) => $(id).addEventListener('input', render1v1));
+    ['atkCrit', 'atkBurn', 'atkContact', 'atkSecondary', 'atkSlicing', 'defFullHp']
+      .forEach((id) => $(id).addEventListener('change', render1v1));
+    $('moveTableBody').addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-move-id]');
+      if (!tr) return;
+      $('atkMove').value = tr.dataset.moveId;
+      const m = moveMap.get(Number(tr.dataset.moveId));
+      if (m) $('atkPower').value = m.power ?? '';
+      render1v1();
+    });
+    $('autoFillMovesBtn').addEventListener('click', () => {
+      partyState.slots.forEach((slot) => {
+        const poke = dataset.pokemon.find((p) => p.id === slot.pokemonId);
+        if (poke) slot.moves = getMovesForPokemon(poke, 'coverage');
+      });
+      renderPartyGrid();
+      $('partyStatus').textContent = '全枠の技を自動提案で更新しました。';
+    });
+    $('savePartyBtn').addEventListener('click', async () => {
+      partyState.name = $('partyName').value || 'マイパーティ';
+      await idbSet('party', PARTY_KEY, partyState);
+      renderPartySlotChecks();
+      $('partyStatus').textContent = `「${partyState.name}」を IndexedDB (wmtDB) に保存しました。`;
+    });
+    $('runMetaFromPartyBtn').addEventListener('click', async () => {
+      partyState.name = $('partyName').value || 'マイパーティ';
+      await idbSet('party', PARTY_KEY, partyState);
+      document.querySelector('[data-tab="meta"]').click();
+      runMetaAnalysis();
+    });
+    $('regAllBtn').addEventListener('click', () => {
+      document.querySelectorAll('#metaRegChecks input[type="checkbox"]').forEach((cb) => { cb.checked = true; });
+      updateComboEstimate();
+    });
+    $('regClearBtn').addEventListener('click', () => {
+      document.querySelectorAll('#metaRegChecks input[type="checkbox"]').forEach((cb) => { cb.checked = false; });
+      updateComboEstimate();
+    });
+    $('partySlotAllBtn').addEventListener('click', () => {
+      document.querySelectorAll('#partySlotChecks input[type="checkbox"]').forEach((cb) => { cb.checked = true; });
+    });
+    $('partySlotClearBtn').addEventListener('click', () => {
+      document.querySelectorAll('#partySlotChecks input[type="checkbox"]').forEach((cb) => { cb.checked = false; });
+    });
+    ['regMatchMode', 'metaTypeFilter', 'minBst', 'maxBst', 'excludeZeroStats', 'requireStatusMove', 'pickCount', 'comboMode']
+      .forEach((id) => $(id).addEventListener('change', updateComboEstimate));
+    $('runAnalysisBtn').addEventListener('click', runMetaAnalysis);
+    $('cancelAnalysisBtn').addEventListener('click', () => { cancelRequested = true; });
+    ['evSpreadMode', 'itemPatternMode', 'perPokeSpreadCap'].forEach((id) => {
+      $(id)?.addEventListener('change', updateSpreadComboInfo);
+      $(id)?.addEventListener('input', updateSpreadComboInfo);
+    });
+    ['regRuleTarget', 'ruleMegaMode', 'ruleItemMode', 'ruleItemEffect', 'rulePhysItem', 'ruleSpecItem', 'ruleMegaItem'].forEach((id) => {
+      $(id)?.addEventListener('change', () => {
+        if (id === 'regRuleTarget') {
+          syncRuleInputsFromSelection();
+        updateSpreadComboInfo();
+          return;
+        }
+        const regId = resolveActiveRegId();
+        regRulesState[regId] = {
+          ...(regRulesState[regId] || regRulesState.all || DEFAULT_REG_RULES.all),
+          mega: $('ruleMegaMode').value,
+          item: $('ruleItemMode').value,
+          itemEffect: $('ruleItemEffect').value,
+          physItem: $('rulePhysItem')?.value || 'auto',
+          specItem: $('ruleSpecItem')?.value || 'auto',
+          megaItem: $('ruleMegaItem')?.value || 'mega_stone'
+        };
+        renderRegRuleSummary();
+        render1v1();
+      });
+    });
+    $('optOutputFormat')?.addEventListener('change', () => {
+      if (latestOptimalResults.length) renderOptimalPartyCards(latestOptimalResults);
+    });
+    $('copyOptOutputBtn')?.addEventListener('click', async () => {
+      if (!latestOptimalResults.length) return;
+      const fmt = $('optOutputFormat')?.value || 'markdown';
+      const text = formatOptimalResultsText(latestOptimalResults, fmt === 'cards' ? 'markdown' : fmt);
+      try {
+        await navigator.clipboard.writeText(text);
+        if ($('optPartyStatus')) $('optPartyStatus').textContent = '探索出力をクリップボードにコピーしました。';
+      } catch (_) {}
+    });
+    $('saveRegRulesBtn')?.addEventListener('click', async () => {
+      await idbSet('rules', RULES_KEY, regRulesState);
+      renderRegRuleSummary();
+      if ($('optPartyStatus')) $('optPartyStatus').textContent = 'レギュレーション別ルール（メガ/アイテム）を IndexedDB に保存しました。';
+    });
+    $('resetRegRulesBtn')?.addEventListener('click', async () => {
+      regRulesState = JSON.parse(JSON.stringify(DEFAULT_REG_RULES));
+      await idbSet('rules', RULES_KEY, regRulesState);
+      syncRuleInputsFromSelection();
+      render1v1();
+    });
+    $('runOptPartyBtn').addEventListener('click', async () => {
+      const opt = $('optRegSelect').value;
+      const label = opt === '__SELECTED__' ? '選択中レギュ条件' : opt === '__ALL__' ? '全レギュレーション' : ($('optRegSelect').selectedOptions[0]?.textContent || opt);
+      $('optPartyStatus').textContent = `${label} の最適パーティを探索中...`;
+      const res = await findOptimalPartyForReg(opt, label);
+      renderOptimalPartyCards([res]);
+      if (!res.error) {
+        $('optPartyStatus').textContent = `完了: ${label} の最適パーティ（仮想1v1勝率 ${res.winRate}% / カバー率 ${res.coverage}%）`;
+      } else {
+        $('optPartyStatus').textContent = res.error;
+      }
+    });
+    $('runAllRegsOptBtn').addEventListener('click', async () => {
+      const regs = dataset.regulations || [];
+      const targets = regs.length ? regs.map((r) => ({ id: r.id, label: r.n || r.id })) : [{ id: '__ALL__', label: '全レギュレーション' }];
+      const results = [];
+      for (let i = 0; i < targets.length; i++) {
+        const t = targets[i];
+        $('optPartyStatus').textContent = `全レギュ一括探索中 (${i + 1}/${targets.length}): ${t.label}...`;
+        results.push(await findOptimalPartyForReg(t.id, t.label));
+      }
+      renderOptimalPartyCards(results);
+      $('optPartyStatus').textContent = `全 ${targets.length} レギュレーションの最適パーティ探索が完了しました。`;
+    });
+    $('applyOptPartyBtn').addEventListener('click', async () => {
+      if (!latestOptimalParty?.slots?.length) return;
+      ensurePartySlots();
+      for (let i = 0; i < 6; i++) {
+        const s = latestOptimalParty.slots[i];
+        if (s) {
+          partyState.slots[i] = { pokemonId: s.pokemonId, abilityId: s.abilityId, moves: s.moves || [] };
+        }
+      }
+      partyState.name = `${latestOptimalParty.regLabel} 最適パーティ`;
+      $('partyName').value = partyState.name;
+      await idbSet('party', PARTY_KEY, partyState);
+      renderPartyGrid();
+      renderPartySlotChecks();
+      $('partyStatus').textContent = `「${partyState.name}」を反映して IndexedDB に保存しました。`;
+      document.querySelector('[data-tab="party"]').click();
+    });
+
+    (async () => {
+      try {
+        await migrateLegacyLocalStorage();
+        const savedRules = await idbGet('rules', RULES_KEY);
+        if (savedRules) regRulesState = { ...DEFAULT_REG_RULES, ...savedRules };
+        syncRuleInputsFromSelection();
+        const savedParty = await idbGet('party', PARTY_KEY);
+        if (savedParty) { partyState = savedParty; $('partyName').value = partyState.name || 'マイパーティ'; }
+        renderPartySlotChecks();
+        const savedDs = await idbGet('dataset', DATASET_KEY);
+        if (savedDs) loadDataset(savedDs, '復元');
+        else $('datasetStatus').textContent = 'IndexedDB (wmtDB) 待機中 — 「データ変換・JSON出力」または「JSONを読込」から取り込んでください';
+        updateComboEstimate();
+        const savedCache = await idbGetLatestAnalysis();
+        if (savedCache) renderMetaSummary(savedCache, 'IndexedDB キャッシュ復元');
+      } catch (err) {
+        $('datasetStatus').textContent = `IndexedDB 初期化エラー: ${err?.message || err}`;
+      }
+    })();
+  </script>
+</body>
+</html>
