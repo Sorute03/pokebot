@@ -122,6 +122,17 @@
       padding: 0.75rem;
       font-family: ui-monospace, SFMono-Regular, monospace;
     }
+    .badge-auto {
+      display: inline-block;
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--warn);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 999px;
+      padding: 0.1rem 0.55rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-left: 0.4rem;
+    }
     pre {
       background: #020617;
       border: 1px solid var(--border);
@@ -332,6 +343,7 @@
               <option value="allWithStatus" selected>総当たり(全攻撃+変化技)</option>
             </select>
           </label>
+          <label class="meta"><input id="autoReflectFoundParty" type="checkbox" /> 自動探索パーティをUI反映</label>
           <button id="runAnalysisBtn" type="button">解析を実行</button>
           <button id="cancelAnalysisBtn" type="button" class="danger" disabled>中断</button>
         </div>
@@ -595,6 +607,139 @@
       all: { mega: 'allowed', item: 'standard', itemEffect: 'auto', physItem: 'auto', specItem: 'auto', megaItem: 'mega_stone', label: '全レギュ共通' }
     };
     let regRulesState = JSON.parse(JSON.stringify(DEFAULT_REG_RULES));
+
+    // --- 持ち物マスターデータ（提供リストベース・レギュレーション連動） ---
+    const WMT_HELD_ITEMS = [
+      { id: "bright_powder", name: "ひかりのこな", category: "item", consumable: false, costVP: 0, presetKey: "resist_berry", effect: { type: "evasion_mult", value: 0.9 } },
+      { id: "white_herb", name: "しろいハーブ", category: "item", consumable: true, costVP: 0, presetKey: "lum_berry", effect: { type: "restore_stat_drops" } },
+      { id: "quick_claw", name: "せんせいのツメ", category: "item", consumable: false, costVP: 0, presetKey: "choice_scarf", effect: { type: "priority_chance", chance: 0.2 } },
+      { id: "mental_herb", name: "メンタルハーブ", category: "item", consumable: true, costVP: 1000, presetKey: "lum_berry", effect: { type: "cure_mental" } },
+      { id: "choice_band", name: "こだわりハチマキ", category: "item", consumable: false, costVP: 1000, presetKey: "choice_band", effect: { type: "stat_mult_lock", stat: "atk", value: 1.5 } },
+      { id: "kings_rock", name: "おうじゃのしるし", category: "item", consumable: false, costVP: 0, presetKey: "type_boost", effect: { type: "flinch_chance", chance: 0.1 } },
+      { id: "silver_powder", name: "ぎんのこな", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "虫", value: 1.2 } },
+      { id: "focus_band", name: "きあいのハチマキ", category: "item", consumable: false, costVP: 0, presetKey: "focus_sash", effect: { type: "endure_chance", chance: 0.1 } },
+      { id: "scope_lens", name: "ピントレンズ", category: "item", consumable: false, costVP: 1000, presetKey: "muscle_band", effect: { type: "crit_stage_add", value: 1 } },
+      { id: "metal_coat", name: "メタルコート", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "鋼", value: 1.2 } },
+      { id: "leftovers", name: "たべのこし", category: "item", consumable: false, costVP: 0, presetKey: "leftovers", effect: { type: "end_turn_heal_frac", denom: 16 } },
+      { id: "soft_sand", name: "やわらかいすな", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "地", value: 1.2 } },
+      { id: "hard_stone", name: "かたいいし", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "岩", value: 1.2 } },
+      { id: "miracle_seed", name: "きせきのタネ", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "草", value: 1.2 } },
+      { id: "black_glasses", name: "くろいメガネ", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "悪", value: 1.2 } },
+      { id: "black_belt", name: "くろおび", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "格", value: 1.2 } },
+      { id: "magnet", name: "じしゃく", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "電", value: 1.2 } },
+      { id: "mystic_water", name: "しんぴのしずく", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "水", value: 1.2 } },
+      { id: "sharp_beak", name: "するどいくちばし", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "飛", value: 1.2 } },
+      { id: "poison_barb", name: "どくバリ", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "毒", value: 1.2 } },
+      { id: "never_melt_ice", name: "とけないこおり", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "氷", value: 1.2 } },
+      { id: "spell_tag", name: "のろいのおふだ", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "ゴ", value: 1.2 } },
+      { id: "twisted_spoon", name: "まがったスプーン", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "エ", value: 1.2 } },
+      { id: "charcoal", name: "もくたん", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "炎", value: 1.2 } },
+      { id: "dragon_fang", name: "りゅうのキバ", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "ド", value: 1.2 } },
+      { id: "silk_scarf", name: "シルクのスカーフ", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "ノ", value: 1.2 } },
+      { id: "shell_bell", name: "かいがらのすず", category: "item", consumable: false, costVP: 700, presetKey: "leftovers", effect: { type: "drain_damage_frac", denom: 8 } },
+      { id: "leek", name: "ながねぎ", category: "item", consumable: false, costVP: 700, presetKey: "muscle_band", effect: { type: "crit_stage_add", value: 2, users: ["カモネギ", "ネギガナイト"] } },
+      { id: "wide_lens", name: "こうかくレンズ", category: "item", consumable: false, costVP: 700, presetKey: "muscle_band", effect: { type: "accuracy_mult", value: 1.1 } },
+      { id: "muscle_band", name: "ちからのハチマキ", category: "item", consumable: false, costVP: 700, presetKey: "muscle_band", effect: { type: "category_power_mult", category: "物", value: 1.1 } },
+      { id: "wise_glasses", name: "ものしりメガネ", category: "item", consumable: false, costVP: 700, presetKey: "wise_glasses", effect: { type: "category_power_mult", category: "特", value: 1.1 } },
+      { id: "expert_belt", name: "たつじんのおび", category: "item", consumable: false, costVP: 1000, presetKey: "type_boost", effect: { type: "super_effective_mult", value: 1.2 } },
+      { id: "light_clay", name: "ひかりのねんど", category: "item", consumable: false, costVP: 1000, presetKey: "leftovers", effect: { type: "screen_extend", turns: 3 } },
+      { id: "life_orb", name: "いのちのたま", category: "item", consumable: false, costVP: 1000, presetKey: "life_orb", effect: { type: "power_mult_recoil", powerMult: 1.3, recoilDenom: 10 } },
+      { id: "focus_sash", name: "きあいのタスキ", category: "item", consumable: true, costVP: 0, presetKey: "focus_sash", effect: { type: "endure_full_hp" } },
+      { id: "zoom_lens", name: "フォーカスレンズ", category: "item", consumable: false, costVP: 700, presetKey: "muscle_band", effect: { type: "accuracy_mult_if_slower", value: 1.2 } },
+      { id: "metronome", name: "メトロノーム", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "repeat_move_scale", step: 0.2, maxMult: 2.0 } },
+      { id: "iron_ball", name: "くろいてっきゅう", category: "item", consumable: false, costVP: 1000, presetKey: "none", effect: { type: "speed_mult_ground", speedMult: 0.5 } },
+      { id: "icy_rock", name: "つめたいいわ", category: "item", consumable: false, costVP: 700, presetKey: "none", effect: { type: "weather_extend", weather: "snow", turns: 3 } },
+      { id: "smooth_rock", name: "さらさらいわ", category: "item", consumable: false, costVP: 700, presetKey: "none", effect: { type: "weather_extend", weather: "sand", turns: 3 } },
+      { id: "heat_rock", name: "あついいわ", category: "item", consumable: false, costVP: 700, presetKey: "none", effect: { type: "weather_extend", weather: "sun", turns: 3 } },
+      { id: "damp_rock", name: "しめったいわ", category: "item", consumable: false, costVP: 700, presetKey: "none", effect: { type: "weather_extend", weather: "rain", turns: 3 } },
+      { id: "choice_scarf", name: "こだわりスカーフ", category: "item", consumable: false, costVP: 0, presetKey: "choice_scarf", effect: { type: "stat_mult_lock", stat: "spe", value: 1.5 } },
+      { id: "shed_shell", name: "きれいなぬけがら", category: "item", consumable: false, costVP: 700, presetKey: "none", effect: { type: "prevent_trapping" } },
+      { id: "big_root", name: "おおきなねっこ", category: "item", consumable: false, costVP: 700, presetKey: "leftovers", effect: { type: "drain_heal_mult", value: 1.3 } },
+      { id: "choice_specs", name: "こだわりメガネ", category: "item", consumable: false, costVP: 1000, presetKey: "choice_specs", effect: { type: "stat_mult_lock", stat: "spa", value: 1.5 } },
+      { id: "rocky_helmet", name: "ゴツゴツメット", category: "item", consumable: false, costVP: 1000, presetKey: "resist_berry", effect: { type: "contact_recoil_denom", denom: 6 } },
+      { id: "air_balloon", name: "ふうせん", category: "item", consumable: true, costVP: 1000, presetKey: "resist_berry", effect: { type: "float_until_hit" } },
+      { id: "binding_band", name: "しめつけバンド", category: "item", consumable: false, costVP: 700, presetKey: "none", effect: { type: "bind_damage_denom", denom: 6 } },
+      { id: "red_card", name: "レッドカード", category: "item", consumable: true, costVP: 700, presetKey: "none", effect: { type: "force_switch_on_hit" } },
+      { id: "eject_button", name: "だっしゅつボタン", category: "item", consumable: true, costVP: 700, presetKey: "none", effect: { type: "eject_on_hit" } },
+      { id: "normal_gem", name: "ノーマルジュエル", category: "item", consumable: true, costVP: 1000, presetKey: "type_boost", effect: { type: "type_power_mult_once", moveType: "ノ", value: 1.3 } },
+      { id: "weakness_policy", name: "じゃくてんほけん", category: "item", consumable: true, costVP: 1000, presetKey: "life_orb", effect: { type: "super_effective_boost", stats: ["atk", "spa"], stages: 2 } },
+      { id: "assault_vest", name: "とつげきチョッキ", category: "item", consumable: false, costVP: 1000, presetKey: "resist_berry", effect: { type: "stat_mult_lock_status", stat: "spd", value: 1.5, blockStatusMoves: true } },
+      { id: "adrenaline_orb", name: "ビビリだま", category: "item", consumable: true, costVP: 700, presetKey: "choice_scarf", effect: { type: "on_intimidate_boost", stat: "spe", stages: 1 } },
+      { id: "terrain_extender", name: "グランドコート", category: "item", consumable: false, costVP: 700, presetKey: "none", effect: { type: "terrain_extend", turns: 3, totalTurns: 8 } },
+      { id: "electric_seed", name: "エレキシード", category: "item", consumable: true, costVP: 700, presetKey: "resist_berry", effect: { type: "terrain_boost", terrain: "electric", stat: "def", stages: 1 } },
+      { id: "psychic_seed", name: "サイコシード", category: "item", consumable: true, costVP: 700, presetKey: "resist_berry", effect: { type: "terrain_boost", terrain: "psychic", stat: "spd", stages: 1 } },
+      { id: "misty_seed", name: "ミストシード", category: "item", consumable: true, costVP: 700, presetKey: "resist_berry", effect: { type: "terrain_boost", terrain: "misty", stat: "spd", stages: 1 } },
+      { id: "grassy_seed", name: "グラスシード", category: "item", consumable: true, costVP: 700, presetKey: "resist_berry", effect: { type: "terrain_boost", terrain: "grassy", stat: "def", stages: 1 } },
+      { id: "flame_orb", name: "かえんだま", category: "item", consumable: false, costVP: 700, presetKey: "none", effect: { type: "end_turn_status", status: "burn" } },
+      { id: "toxic_orb", name: "どくどくだま", category: "item", consumable: false, costVP: 700, presetKey: "none", effect: { type: "end_turn_status", status: "bad_poison" } },
+      { id: "mirror_herb", name: "ものまねハーブ", category: "item", consumable: true, costVP: 700, presetKey: "lum_berry", effect: { type: "copy_opponent_boosts" } },
+      { id: "fairy_feather", name: "ようせいのハネ", category: "item", consumable: false, costVP: 700, presetKey: "type_boost", effect: { type: "type_power_mult", moveType: "妖", value: 1.2 } },
+      { id: "light_ball", name: "でんきだま", category: "item", consumable: false, costVP: 1000, presetKey: "choice_band", effect: { type: "pikachu_offense_mult", value: 2.0, users: ["ピカチュウ"] } },
+      { id: "cheri_berry", name: "クラボのみ", category: "berry", consumable: true, costVP: 400, presetKey: "lum_berry", effect: { type: "cure_status" } },
+      { id: "chesto_berry", name: "カゴのみ", category: "berry", consumable: true, costVP: 400, presetKey: "lum_berry", effect: { type: "cure_status" } },
+      { id: "pecha_berry", name: "モモンのみ", category: "berry", consumable: true, costVP: 400, presetKey: "lum_berry", effect: { type: "cure_status" } },
+      { id: "rawst_berry", name: "チーゴのみ", category: "berry", consumable: true, costVP: 400, presetKey: "lum_berry", effect: { type: "cure_status" } },
+      { id: "aspear_berry", name: "ナナシのみ", category: "berry", consumable: true, costVP: 400, presetKey: "lum_berry", effect: { type: "cure_status" } },
+      { id: "leppa_berry", name: "ヒメリのみ", category: "berry", consumable: true, costVP: 400, presetKey: "lum_berry", effect: { type: "restore_pp" } },
+      { id: "oran_berry", name: "オレンのみ", category: "berry", consumable: true, costVP: 400, presetKey: "sitrus_berry", effect: { type: "heal_hp_flat_under_half" } },
+      { id: "persim_berry", name: "キーのみ", category: "berry", consumable: true, costVP: 400, presetKey: "lum_berry", effect: { type: "cure_status" } },
+      { id: "lum_berry", name: "ラムのみ", category: "berry", consumable: true, costVP: 0, presetKey: "lum_berry", effect: { type: "cure_all_status_and_confusion" } },
+      { id: "sitrus_berry", name: "オボンのみ", category: "berry", consumable: true, costVP: 0, presetKey: "sitrus_berry", effect: { type: "heal_hp_frac_under_half" } },
+      { id: "resist_berry", name: "各種半減きのみ", category: "berry", consumable: true, costVP: 400, presetKey: "resist_berry", effect: { type: "resist_type_once", mult: 0.5 } }
+    ];
+
+    const REGULATION_PROFILES = {
+      a: { maxMegaCount: 0, allowConsumables: true, maxVP: 0, allowDuplicates: false, preferMega: false },
+      b: { maxMegaCount: 0, allowConsumables: true, maxVP: 1000, allowDuplicates: false, preferMega: false },
+      c: { maxMegaCount: 1, allowConsumables: true, maxVP: 1000, allowDuplicates: false, preferMega: false },
+      d: { maxMegaCount: 1, allowConsumables: true, maxVP: Infinity, allowDuplicates: false, preferMega: true },
+      "m-a": { maxMegaCount: 1, allowConsumables: true, maxVP: Infinity, allowDuplicates: false, preferMega: true },
+      "m-b": { maxMegaCount: 1, allowConsumables: true, maxVP: Infinity, allowDuplicates: false, preferMega: true },
+      "m-c": { maxMegaCount: 1, allowConsumables: true, maxVP: Infinity, allowDuplicates: false, preferMega: true },
+      "m-d": { maxMegaCount: 1, allowConsumables: true, maxVP: Infinity, allowDuplicates: false, preferMega: true },
+      all: { maxMegaCount: 1, allowConsumables: true, maxVP: Infinity, allowDuplicates: false, preferMega: true }
+    };
+
+    function getRegulationProfile(regId) {
+      const key = String(regId || "all").toLowerCase();
+      return REGULATION_PROFILES[key] || REGULATION_PROFILES.all;
+    }
+
+    function getAllowedHeldItemsForRegulation(regId, poke = null) {
+      const profile = getRegulationProfile(regId);
+      const rule = getActiveRegRule(regId);
+      const maActive = isMaRegulationSelected(regId);
+      return WMT_HELD_ITEMS.filter((item) => {
+        if (rule.item === "itemless") return false;
+        if (!profile.allowConsumables && item.consumable) return false;
+        if ((item.costVP ?? 0) > profile.maxVP) return false;
+        if (maActive && !MA_ALLOWED_ITEMS.includes(item.presetKey)) return false;
+        if (poke && Array.isArray(item.effect?.users) && !item.effect.users.includes(poke.name)) return false;
+        return true;
+      });
+    }
+
+    let autoSearchedCache = { signature: null, result: null };
+
+    function isPartyConfiguredForAnalysis(entries) {
+      if (!Array.isArray(entries) || entries.length === 0) return false;
+      return entries.some((e) => e && e.poke && (e.poke.id != null || e.poke.name));
+    }
+
+    function buildAutoSearchSignature(regId, oppMode, level, pickCount, pool) {
+      const rule = getActiveRegRule(regId);
+      return JSON.stringify({
+        regId,
+        oppMode,
+        level,
+        pickCount,
+        poolCount: pool.length,
+        weather: $('weather')?.value || "",
+        terrain: $('terrain')?.value || "",
+        rule
+      });
+    }
+
 
     const TYPE_CHART = {
       ノ: { 岩: 0.5, ゴ: 0, 鋼: 0.5 },
@@ -1838,6 +1983,10 @@
     }
 
     async function runMetaAnalysis() {
+      if (partyState.slots && partyState.slots.length === 6) {
+        const hasAnyPoke = partyState.slots.some((s) => s && s.pokemonId != null);
+        if (!hasAnyPoke) partyState.slots = [];
+      }
       ensurePartySlots();
       const pool = getMetaTargetPool();
       if (pool.length < 2) {
@@ -1863,9 +2012,59 @@
         : Math.max(1, Number($('bruteCap').value) || 50000);
       syncBruteModeInputs(totalComb);
 
-      const partyEntries = buildPartyEntries(mode);
+      let partyEntries = buildPartyEntries(mode);
+      let usedAutoSearch = false;
+      let autoSearchLabel = '';
+      const activeRegId = resolveActiveRegId();
+      const regProfile = getRegulationProfile(activeRegId);
+
+      if (!isPartyConfiguredForAnalysis(partyEntries)) {
+        usedAutoSearch = true;
+        const signature = buildAutoSearchSignature(activeRegId, mode, level, pickCount, pool);
+        let optRes = null;
+        if (autoSearchedCache.signature === signature && autoSearchedCache.result?.slots?.length) {
+          optRes = autoSearchedCache.result;
+          $('analysisStatus').textContent = `パーティ未設定のため、同レギュ(${activeRegId})の自動探索キャッシュを再利用中...`;
+        } else {
+          $('analysisStatus').textContent = `パーティ未設定のため、同レギュ(${activeRegId})で最適パーティを自動探索中...`;
+          optRes = await findOptimalPartyForReg(activeRegId || '__SELECTED__', `自動探索(${activeRegId || '選択中'})`);
+          if (!optRes.error && optRes.slots?.length) {
+            autoSearchedCache = { signature, result: optRes };
+            renderOptimalPartyCards([optRes]);
+            if ($('autoReflectFoundParty')?.checked) {
+              for (let i = 0; i < 6; i++) {
+                const s = optRes.slots[i];
+                if (s) partyState.slots[i] = { pokemonId: s.pokemonId, abilityId: s.abilityId, moves: s.moves || [] };
+              }
+              partyState.name = `${optRes.regLabel} 自動探索パーティ`;
+              $('partyName').value = partyState.name;
+              await idbSet('party', PARTY_KEY, partyState).catch(() => {});
+              renderPartyGrid();
+              renderPartySlotChecks();
+            }
+          }
+        }
+        if (optRes?.slots?.length) {
+          const maxMega = regProfile.maxMegaCount ?? 1;
+          let megaUsed = 0;
+          partyEntries = optRes.slots
+            .map((s, idx) => {
+              const poke = dataset.pokemon.find((p) => p.id === s.pokemonId);
+              if (!poke) return null;
+              if (isMegaPokemon(poke)) {
+                if (megaUsed >= maxMega) return null;
+                megaUsed += 1;
+              }
+              const moves = (s.moves && s.moves.length) ? s.moves : getMovesForPokemon(poke, mode);
+              return { slotIndex: idx, poke, abil: s.abilityId ?? poke.abilities?.[0] ?? null, moves };
+            })
+            .filter(Boolean);
+          autoSearchLabel = optRes.regLabel || activeRegId || '自動探索';
+        }
+      }
+
       if (!partyEntries.length) {
-        $('analysisStatus').textContent = '解析対象の自パーティ枠がありません。';
+        $('analysisStatus').textContent = '解析対象の自パーティ枠がありません（自動探索でも候補が見つかりませんでした）。';
         $('runAnalysisBtn').disabled = false;
         $('cancelAnalysisBtn').disabled = true;
         return;
@@ -1981,6 +2180,8 @@
         gamesRun,
         comboMode,
         mode,
+        usedAutoSearch,
+        autoSearchLabel,
         weaknesses: topWeakTypes,
         losingPokes: Array.from(oppStats.values()).sort((a, b) => b.lossRate - a.lossRate).slice(0, 15).map((r) => ({
           name: r.poke.name, types: r.poke.types, lossRate: r.lossRate, oppLossesForParty: r.oppLossesForParty, topReason: r.topReason
@@ -2342,7 +2543,10 @@
     }
 
     function renderMetaSummary(summary, prefix = '完了') {
-      $('analysisStatus').textContent = `${prefix} (${summary.comboMode === 'brute' ? '総当たり' : 'サンプリング'} / 技:${summary.mode} / ${summary.gamesRun}戦)`;
+      const badge = summary.usedAutoSearch
+        ? `<span class="badge-auto">自動探索パーティ使用${summary.autoSearchLabel ? `: ${summary.autoSearchLabel}` : ''}</span>`
+        : '';
+      $('analysisStatus').innerHTML = `${prefix} (${summary.comboMode === 'brute' ? '総当たり' : 'サンプリング'} / 技:${summary.mode} / ${summary.gamesRun}戦)${badge}`;
       $('metaPartyWinRate').textContent = `${summary.pWinRate}%`;
       $('metaPartyWinRate').className = Number(summary.pWinRate) < 50 ? 'bad' : '';
       $('meta1v1WinRate').textContent = `${summary.v1WinRate}%`;
