@@ -475,6 +475,7 @@
               <option value="beam" selected>ビーム探索 (高速・高精度)</option>
               <option value="greedy">貪欲法 (最速)</option>
               <option value="random">ランダム山登り</option>
+              <option value="brute">総当たり (全組み合わせ・最大1メガ)</option>
             </select>
           </label>
           <label class="meta">候補プール上限
@@ -1812,6 +1813,8 @@
           let bestRes = null;
           for (const c of candidates) {
             if (usedIds.has(c.id)) continue;
+            if (isMegaPokemon(c) && (activeRule.mega === 'banned' || activeRule.item === 'no_mega_stone')) continue;
+            if (isMegaPokemon(c) && bestTeam.some((x) => isMegaPokemon(x.poke))) continue;
             const trial = [...bestTeam, toEntry(c)];
             const res = scorePartyAgainstOpponents(trial, sampleOpponents, oppMoveMap, level, includeStatus, weakThreshold, isFullHp, uniqueTypes);
             if (!bestRes || res.score > bestRes.score) {
@@ -1832,6 +1835,8 @@
           while (team.length < partySize && used.size < candidates.length) {
             const p = candidates[Math.floor(Math.random() * candidates.length)];
             if (used.has(p.id)) continue;
+            if (isMegaPokemon(p) && (activeRule.mega === 'banned' || activeRule.item === 'no_mega_stone')) continue;
+            if (isMegaPokemon(p) && team.some((x) => isMegaPokemon(x.poke))) continue;
             used.add(p.id);
             team.push(toEntry(p));
           }
@@ -1839,6 +1844,37 @@
           if (!bestEval || res.score > bestEval.score) {
             bestEval = res;
             bestTeam = team;
+          }
+        }
+      } else if (searchMode === 'brute') {
+        const bruteCap = 20000;
+        let checked = 0;
+        const maxPoolForBrute = Math.min(candidates.length, 24);
+        const bruteCands = candidates.slice(0, maxPoolForBrute);
+        const iter = combinations(bruteCands, Math.min(partySize, bruteCands.length));
+        for (const comb of iter) {
+          if (checked >= bruteCap) break;
+          // Enforce rule: max 1 Mega, no banned Mega
+          let megaCount = 0;
+          let invalid = false;
+          for (const p of comb) {
+            if (isMegaPokemon(p)) {
+              if (activeRule.mega === 'banned' || activeRule.item === 'no_mega_stone') { invalid = true; break; }
+              megaCount += 1;
+              if (megaCount > 1) { invalid = true; break; }
+            }
+          }
+          if (invalid) continue;
+          const entries = comb.map((p) => toEntry(p));
+          const res = scorePartyAgainstOpponents(entries, sampleOpponents, oppMoveMap, level, includeStatus, weakThreshold, isFullHp, uniqueTypes);
+          if (!bestEval || res.score > bestEval.score) {
+            bestEval = res;
+            bestTeam = entries;
+          }
+          checked += 1;
+          if (checked % 500 === 0) {
+            $('optPartyStatus').textContent = `総当たり探索中... ${checked.toLocaleString()}件評価 (候補${maxPoolForBrute}体)`;
+            await new Promise((r) => setTimeout(r, 0));
           }
         }
       } else {
